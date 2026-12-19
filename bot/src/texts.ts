@@ -33,6 +33,8 @@ export const HELP = `<h2>ℹ️ Come funziona</h2>
 <p>Tocca il tasto e condividi la posizione: ricevi le 5 colonnine più vicine che rispettano i tuoi filtri, con distanza, potenza, prese e ultimo stato segnalato. Con ➕ <b>Altre 5</b> vai avanti.</p>
 <h4>🧭 Naviga</h4>
 <p>Apri il percorso in Apple Maps, Google Maps o Waze.</p>
+<h4>⚠️ Segnala</h4>
+<p>Dicci se una colonnina funziona, è guasta, non è mai stata attivata o è occupata da un'auto che non ricarica. Le segnalazioni sono anonime; puoi segnalare la stessa colonnina una volta ogni 6 ore.</p>
 <h4>⚙️ Filtri</h4>
 <table compact>
 <tr><td><b>Potenza</b></td><td>AC fino a 22 kW · DC oltre 22 kW · HPC da 150 kW</td></tr>
@@ -108,7 +110,7 @@ export function stationTitle(s: Pick<NearbyStation, 'name' | 'operator'>): strin
 /** Escapes text for HTML attributes and content. */
 const attr = (v: string) => escapeHtml(v).replace(/"/g, '&quot;');
 
-const button = (label: string, data: string, style?: 'primary' | 'success') =>
+const button = (label: string, data: string, style?: 'primary' | 'success' | 'danger') =>
   `<tg-button type="callback_data"${style ? ` style="${style}"` : ''} data="${attr(data)}">${label}</tg-button>`;
 
 /** Plug types only, most powerful first (the power is shown once, as the station maximum). */
@@ -139,7 +141,7 @@ export function formatStation(s: NearbyStation, n: number, now = Date.now()): st
     `<p>${facts.join(' · ')}</p>`,
     where ? `<p>📍 ${escapeHtml(where)}</p>` : '',
     `<p>${formatStatus(s.last, now)}</p>`,
-    `<tg-button-row align="left">${button('🧭 Naviga', `nav:${s.id}`, 'primary')}</tg-button-row>`,
+    `<tg-button-row align="left">${button('🧭 Naviga', `nav:${s.id}`, 'primary')}${button('⚠️ Segnala', `rep:${s.id}`)}</tg-button-row>`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -182,6 +184,39 @@ export function formatNavigation(s: Pick<NearbyStation, 'name' | 'operator' | 'a
     `<tg-button-row align="center">${url('Apple Maps', links.apple)}${url('Google Maps', links.google)}${url('Waze', links.waze)}</tg-button-row>`,
   ].join('\n');
 }
+
+type ReportStation = Pick<NearbyStation, 'id' | 'name' | 'operator' | 'address' | 'city' | 'last'>;
+
+function reportHeader(s: ReportStation, history: LastReport[], now: number): string[] {
+  const where = [s.address, s.city].filter(Boolean).join(', ');
+  const parts = [`<h4>⚠️ ${stationTitle(s)}</h4>`];
+  if (where) parts.push(`<p>📍 ${escapeHtml(where)}</p>`);
+  parts.push(`<p>Stato attuale: <b>${formatStatus(s.last, now)}</b></p>`);
+  if (history.length) {
+    parts.push('<p><b>Ultime segnalazioni</b></p>', `<ul>${history.map((r) => `<li>${formatStatus(r, now)}</li>`).join('')}</ul>`);
+  }
+  return parts;
+}
+
+/** Report menu: current status, recent history and one button per report type. */
+export function formatReportMenu(s: ReportStation, history: LastReport[], now = Date.now()): string {
+  return [
+    ...reportHeader(s, history, now),
+    '<hr/>',
+    '<p>Com\'è la colonnina adesso?</p>',
+    `<tg-button-row align="center">${button(STATUS.working, `r:${s.id}:w`, 'success')}${button(STATUS.broken, `r:${s.id}:b`, 'danger')}</tg-button-row>`,
+    `<tg-button-row align="center">${button(STATUS.never_activated, `r:${s.id}:n`)}${button('🚗 Occupata da chi non ricarica', `r:${s.id}:o`)}</tg-button-row>`,
+  ].join('\n');
+}
+
+/** Shown in place of the menu once the report is saved. */
+export function formatReportSaved(s: ReportStation, history: LastReport[], now = Date.now()): string {
+  return [...reportHeader(s, history, now), '<hr/>', '<p>🙏 <b>Grazie!</b> La tua segnalazione aiuta tutti gli altri automobilisti.</p>'].join('\n');
+}
+
+export const REPORT_TOO_SOON = 'Hai già segnalato questa colonnina nelle ultime 6 ore.';
+export const REPORT_DAILY_LIMIT = 'Hai raggiunto il limite di 30 segnalazioni in 24 ore. Riprova più tardi.';
+export const REPORT_THANKS = 'Segnalazione registrata, grazie!';
 
 export function noResults(offset: number, radiusKm: number, filters: Filters): string {
   if (offset > 0) return `Non ci sono altre colonnine entro ${radiusKm} km.`;

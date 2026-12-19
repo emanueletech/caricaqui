@@ -4,9 +4,11 @@ import type { Db } from '../../shared/db.ts';
 import type { ConnectorFilter, Filters, PowerClass } from '../../shared/stations.ts';
 import { findNearby, getStation } from './nearby.ts';
 import {
-  BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, FILTERS_INTRO, filtersSaved, formatNavigation, formatNearby, HELP, MAP_SOON,
-  noResults, ONLY_WORKING_LABEL, POWER_LABELS, STATION_GONE, USE_BUTTONS, WELCOME,
+  BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, FILTERS_INTRO, filtersSaved, formatNavigation, formatNearby, formatReportMenu,
+  formatReportSaved, HELP, MAP_SOON, noResults, ONLY_WORKING_LABEL, POWER_LABELS, REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON,
+  STATION_GONE, USE_BUTTONS, WELCOME,
 } from './texts.ts';
+import { addReport, recentReports, REPORT_CODES } from './reports.ts';
 import { loadFilters, saveFilters, userHash } from './users.ts';
 
 export interface BotConfig {
@@ -99,6 +101,33 @@ export function createBot(config: BotConfig): Bot {
     }
     await ctx.answerCallbackQuery();
     await ctx.replyWithRichMessage({ html: formatNavigation(station), skip_entity_detection: true });
+  });
+
+  bot.callbackQuery(/^rep:(\d+)$/, async (ctx) => {
+    const id = Number(ctx.match[1]);
+    const station = await getStation(db, id);
+    if (!station) {
+      await ctx.answerCallbackQuery({ text: STATION_GONE });
+      return;
+    }
+    await ctx.answerCallbackQuery();
+    await ctx.replyWithRichMessage({ html: formatReportMenu(station, await recentReports(db, id)), skip_entity_detection: true });
+  });
+
+  bot.callbackQuery(/^r:(\d+):([wbno])$/, async (ctx) => {
+    const id = Number(ctx.match[1]);
+    if (!(await getStation(db, id))) {
+      await ctx.answerCallbackQuery({ text: STATION_GONE });
+      return;
+    }
+    const result = await addReport(db, id, await hashOf(ctx), REPORT_CODES[ctx.match[2]]);
+    if (result !== 'ok') {
+      await ctx.answerCallbackQuery({ text: result === 'too_soon' ? REPORT_TOO_SOON : REPORT_DAILY_LIMIT, show_alert: true });
+      return;
+    }
+    await ctx.answerCallbackQuery({ text: REPORT_THANKS });
+    const station = (await getStation(db, id))!;
+    await ctx.editMessageText({ html: formatReportSaved(station, await recentReports(db, id)), skip_entity_detection: true });
   });
 
   bot.callbackQuery('f:done', async (ctx) => {

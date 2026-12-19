@@ -176,6 +176,47 @@ describe('bot', () => {
     ]);
   });
 
+  it('reports a station: menu, saved report, new status and history', async () => {
+    addStation(1, 45.001, 9, [CCS]);
+    await bot().handleUpdate(message({ location: HERE }));
+    expect(rich(calls[0])).toContain('data="rep:1">⚠️ Segnala</tg-button>');
+
+    calls = [];
+    await bot().handleUpdate(callback('rep:1'));
+    const menu = rich(calls.find((c) => c.method === 'sendRichMessage')!);
+    expect(menu).toContain('<h4>⚠️ S1</h4>');
+    expect(menu).toContain('Stato attuale: <b>❔ Nessuna segnalazione</b>');
+    expect(menu).toContain('style="danger" data="r:1:b">❌ Guasta</tg-button>');
+    expect(menu).not.toContain('Ultime segnalazioni');
+
+    calls = [];
+    await bot().handleUpdate(callback('r:1:b'));
+    expect(calls[0]).toMatchObject({ method: 'answerCallbackQuery', payload: { text: 'Segnalazione registrata, grazie!' } });
+    const saved = rich(calls.find((c) => c.method === 'editMessageText')!);
+    expect(saved).toContain('Stato attuale: <b>❌ Guasta · adesso</b>');
+    expect(saved).toContain('<ul><li>❌ Guasta · adesso</li></ul>');
+    expect(saved).not.toContain('data="r:1:');
+    const rows = db.raw.prepare('SELECT station_id, type, user_hash FROM reports').all();
+    expect(rows).toEqual([{ station_id: 1, type: 'broken', user_hash: expect.not.stringContaining('42') }]);
+
+    calls = [];
+    await bot().handleUpdate(message({ location: HERE }));
+    expect(rich(calls[0])).toContain('❌ Guasta · adesso');
+  });
+
+  it('limits reports to one per station every 6 hours and 30 a day', async () => {
+    for (let i = 1; i <= 31; i++) addStation(i, 45 + i * 0.001, 9, [CCS]);
+    await bot().handleUpdate(callback('r:1:w'));
+    calls = [];
+    await bot().handleUpdate(callback('r:1:o'));
+    expect(calls[0]).toMatchObject({ payload: { text: 'Hai già segnalato questa colonnina nelle ultime 6 ore.', show_alert: true } });
+    for (let i = 2; i <= 30; i++) await bot().handleUpdate(callback(`r:${i}:w`));
+    calls = [];
+    await bot().handleUpdate(callback('r:31:w'));
+    expect(calls[0].payload.text).toContain('limite di 30 segnalazioni');
+    expect(db.raw.prepare('SELECT COUNT(*) AS n FROM reports').get()).toEqual({ n: 30 });
+  });
+
   it('handles a station removed in the meantime', async () => {
     await bot().handleUpdate(callback('nav:123'));
     expect(calls[0]).toMatchObject({ method: 'answerCallbackQuery', payload: { text: 'Questa colonnina non è più disponibile.' } });
