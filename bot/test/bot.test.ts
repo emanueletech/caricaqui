@@ -91,12 +91,11 @@ describe('bot', () => {
     expect(calls[0].method).toBe('sendRichMessage');
     const html = rich(calls[0]);
     expect(html).toContain('<h2>📍 Colonnine vicine</h2>');
-    expect(html).toContain('<h3>1 · S1</h3>');
-    expect(html).toContain('<tr><td>📏 Distanza</td><td align="right"><b>110 m</b></td></tr>');
-    expect(html).toContain('<tr><td>⚡ Potenza max</td><td align="right"><b>150 kW</b></td></tr>');
-    expect(html).toContain('<tr><td>🔌 Prese</td><td align="right">CCS ×2 · 150 kW</td></tr>');
-    expect(html).toContain('<tr><td>🏢 Gestore</td><td align="right">Ionity</td></tr>');
-    expect(html).toContain('❔ nessuna segnalazione recente');
+    expect(html).toContain('<h4>1. S1</h4>');
+    expect(html).toContain('<p>📏 <b>110 m</b> · ⚡ <b>150 kW</b> · 🔌 CCS</p>');
+    expect(html).toContain('<p>📍 Ionity</p>');
+    expect(html).toContain('❔ Nessuna segnalazione');
+    expect(html).not.toContain('<table');
     expect(html).toContain('<tg-button type="callback_data" style="primary" data="nav:1">🧭 Naviga</tg-button>');
     expect(html).toContain('<tg-button type="callback_data" data="more:45.0000:9.0000:5">➕ Altre 5</tg-button>');
     expect(html).toContain('<footer>Dati: <a href="https://openchargemap.org">Open Charge Map</a>');
@@ -106,7 +105,7 @@ describe('bot', () => {
     await bot().handleUpdate(callback('more:45.0000:9.0000:5'));
     const more = rich(calls.find((c) => c.method === 'sendRichMessage')!);
     expect(more).toContain('Altre colonnine (6–7)');
-    expect(more).toContain('<h3>7 · S7</h3>');
+    expect(more).toContain('<h4>7. S7</h4>');
     expect(more).not.toContain('Altre 5'); // no more pages
   });
 
@@ -126,8 +125,8 @@ describe('bot', () => {
     report.run(2, 'broken', ago(1));
     await bot().handleUpdate(message({ location: HERE }));
     const text = rich(calls[0]);
-    expect(text).toMatch(/1 · S1[\s\S]*✅ funziona · 2 giorni fa[\s\S]*2 · S2/);
-    expect(text).toMatch(/2 · S2[\s\S]*❌ guasta · un'ora fa/);
+    expect(text).toMatch(/1\. S1[\s\S]*✅ Funziona · 2 giorni fa[\s\S]*2\. S2/);
+    expect(text).toMatch(/2\. S2[\s\S]*❌ Guasta · un'ora fa/);
   });
 
   it('toggles filters, saves them per user and applies them to the search', async () => {
@@ -160,7 +159,7 @@ describe('bot', () => {
     await bot().handleUpdate(message({ location: HERE }));
     const text = rich(calls[0]);
     expect(text).toContain('⚙️ Filtri: DC >22 kW');
-    expect(text).toContain('1 · S2');
+    expect(text).toContain('1. S2');
     expect(text).not.toContain('S1');
   });
 
@@ -168,7 +167,7 @@ describe('bot', () => {
     addStation(1, 45.001, 9.002, [CCS], 'Ionity <Test>');
     await bot().handleUpdate(callback('nav:1'));
     const html = rich(calls.find((c) => c.method === 'sendRichMessage')!);
-    expect(html).toContain('<h3>🧭 Ionity &lt;Test&gt;</h3>');
+    expect(html).toContain('<h4>🧭 Ionity &lt;Test&gt;</h4>');
     expect(html).toContain('<tg-map lat="45.001" long="9.002" zoom="16"/>');
     expect([...html.matchAll(/url="([^"]+)"/g)].map((m) => m[1])).toEqual([
       'https://maps.apple.com/?daddr=45.001,9.002&amp;dirflg=d',

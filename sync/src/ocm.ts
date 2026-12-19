@@ -46,6 +46,22 @@ interface OcmPoi {
   }> | null;
 }
 
+/** OCM operator titles carry country suffixes such as "Acea (IT)". */
+export function cleanOperator(title: string | null): string | null {
+  const t = title?.replace(/\s*\((IT|Italy|Italia|EU|Europe)\)\s*$/i, '').trim();
+  return t ? t : null;
+}
+
+/** OCM towns are sometimes in English. */
+const CITY_NAMES: Record<string, string> = {
+  rome: 'Roma', milan: 'Milano', naples: 'Napoli', turin: 'Torino', florence: 'Firenze', venice: 'Venezia',
+  genoa: 'Genova', padua: 'Padova', syracuse: 'Siracusa', leghorn: 'Livorno', mantua: 'Mantova',
+};
+
+export function cleanCity(town: string | null): string | null {
+  return town ? (CITY_NAMES[town.toLowerCase()] ?? town) : null;
+}
+
 export function classifyConnectionTitle(title: string): ConnectorType {
   const t = title.toLowerCase();
   if (t.includes('ccs') || t.includes('combo')) return 'ccs';
@@ -62,7 +78,7 @@ export function parseReference(data: {
   for (const op of data.Operators ?? []) {
     const title = cleanText(op.Title);
     // Placeholders such as "(Unknown Operator)" or "(Business Owner at Location)".
-    operators.set(op.ID, title && !title.startsWith('(') ? title : null);
+    operators.set(op.ID, title && !title.startsWith('(') ? cleanOperator(title) : null);
   }
   const connectionTypes = new Map<number, ConnectorType>();
   for (const ct of data.ConnectionTypes ?? []) {
@@ -98,7 +114,7 @@ export function normalizeOcmPoi(poi: OcmPoi, ref: OcmReference): SourceStation |
     sourceId: String(poi.ID),
     name: cleanText(a?.Title),
     address: line1 && line2 ? `${line1}, ${line2}` : (line1 ?? line2),
-    city: cleanText(a?.Town),
+    city: cleanCity(cleanText(a?.Town)),
     province: cleanText(a?.StateOrProvince),
     lat,
     lon,

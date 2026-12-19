@@ -40,7 +40,7 @@ export const HELP = `<h2>ℹ️ Come funziona</h2>
 <tr><td><b>Stato</b></td><td>solo colonnine funzionanti</td></tr>
 </table>
 <h4>📡 Stato delle colonnine</h4>
-<p>✅ funziona · ❌ guasta · ⏳ mai attivata · 🚗 occupata · ❔ nessuna segnalazione recente</p>
+<p>✅ Funziona · ❌ Guasta · ⏳ Mai attivata · 🚗 Occupata · ❔ Nessuna segnalazione negli ultimi 30 giorni</p>
 <blockquote>🔒 La posizione serve solo per la ricerca e non viene salvata.</blockquote>
 <footer>${DATA_CREDITS}</footer>
 <footer>${CREDITS}</footer>`;
@@ -63,10 +63,10 @@ export const CONNECTOR_LABELS = { type2: 'Type 2', ccs: 'CCS', chademo: 'CHAdeMO
 export const ONLY_WORKING_LABEL = 'Solo funzionanti';
 
 const STATUS: Record<LastReport['type'], string> = {
-  working: '✅ funziona',
-  broken: '❌ guasta',
-  never_activated: '⏳ mai attivata',
-  occupied: '🚗 occupata',
+  working: '✅ Funziona',
+  broken: '❌ Guasta',
+  never_activated: '⏳ Mai attivata',
+  occupied: '🚗 Occupata',
 };
 
 export function escapeHtml(s: string): string {
@@ -91,7 +91,7 @@ export function formatAge(iso: string, now = Date.now()): string {
 }
 
 export function formatStatus(last: LastReport | null, now = Date.now()): string {
-  return last ? `${STATUS[last.type]} · ${formatAge(last.at, now)}` : '❔ nessuna segnalazione recente';
+  return last ? `${STATUS[last.type]} · ${formatAge(last.at, now)}` : '❔ Nessuna segnalazione';
 }
 
 export function formatConnectors(list: Connector[]): string | null {
@@ -111,22 +111,38 @@ const attr = (v: string) => escapeHtml(v).replace(/"/g, '&quot;');
 const button = (label: string, data: string, style?: 'primary' | 'success') =>
   `<tg-button type="callback_data"${style ? ` style="${style}"` : ''} data="${attr(data)}">${label}</tg-button>`;
 
-const row = (label: string, value: string) => `<tr><td>${label}</td><td align="right">${value}</td></tr>`;
+/** Plug types only, most powerful first (the power is shown once, as the station maximum). */
+export function formatPlugTypes(list: Connector[]): string | null {
+  const order: Connector['type'][] = ['ccs', 'chademo', 'type2', 'other'];
+  const types = order.filter((t) => list.some((c) => c.type === t));
+  return types.length ? types.map((t) => CONNECTOR_LABELS[t]).join(', ') : null;
+}
 
-/** One station card: heading, address, facts table, navigation button. */
+/** OCM often uses the street as the station name: then the operator is a better title. */
+function cardTitle(s: NearbyStation): { title: string; showOperator: boolean } {
+  const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const nameIsAddress = !!s.name && !!s.address && norm(s.address).startsWith(norm(s.name));
+  const title = (nameIsAddress ? (s.operator ?? s.name) : (s.name ?? s.operator)) ?? 'Colonnina di ricarica';
+  return { title: escapeHtml(title), showOperator: !!s.operator && s.operator !== title };
+}
+
+/** One compact station card: title, key facts, address, status, navigation button. */
 export function formatStation(s: NearbyStation, n: number, now = Date.now()): string {
-  const parts = [`<h3>${n} · ${stationTitle(s)}</h3>`];
-  const where = [s.address, s.city].filter(Boolean).join(', ');
-  if (where) parts.push(`<p>📍 ${escapeHtml(where)}</p>`);
-  const rows = [row('📏 Distanza', `<b>${formatDistance(s.distanceM)}</b>`)];
-  if (s.maxPowerKw) rows.push(row('⚡ Potenza max', `<b>${decimal(s.maxPowerKw)} kW</b>`));
-  const plugs = formatConnectors(s.connectors);
-  if (plugs) rows.push(row('🔌 Prese', plugs));
-  if (s.operator && s.operator !== s.name) rows.push(row('🏢 Gestore', escapeHtml(s.operator)));
-  rows.push(row('📡 Stato', formatStatus(s.last, now)));
-  parts.push(`<table compact striped>${rows.join('')}</table>`);
-  parts.push(`<tg-button-row align="left">${button('🧭 Naviga', `nav:${s.id}`, 'primary')}</tg-button-row>`);
-  return parts.join('\n');
+  const { title, showOperator } = cardTitle(s);
+  const facts = [`📏 <b>${formatDistance(s.distanceM)}</b>`];
+  if (s.maxPowerKw) facts.push(`⚡ <b>${decimal(s.maxPowerKw)} kW</b>`);
+  const plugs = formatPlugTypes(s.connectors);
+  if (plugs) facts.push(`🔌 ${plugs}`);
+  const where = [[s.address, s.city].filter(Boolean).join(', '), showOperator ? s.operator : null].filter(Boolean).join(' · ');
+  return [
+    `<h4>${n}. ${title}</h4>`,
+    `<p>${facts.join(' · ')}</p>`,
+    where ? `<p>📍 ${escapeHtml(where)}</p>` : '',
+    `<p>${formatStatus(s.last, now)}</p>`,
+    `<tg-button-row align="left">${button('🧭 Naviga', `nav:${s.id}`, 'primary')}</tg-button-row>`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export function filtersSummary(f: Filters): string | null {
@@ -160,7 +176,7 @@ export function formatNavigation(s: Pick<NearbyStation, 'name' | 'operator' | 'a
   const where = [s.address, s.city].filter(Boolean).join(', ');
   const url = (label: string, href: string) => `<tg-button type="url" url="${attr(href)}">${label}</tg-button>`;
   return [
-    `<h3>🧭 ${stationTitle(s)}</h3>`,
+    `<h4>🧭 ${stationTitle(s)}</h4>`,
     `<figure><tg-map lat="${s.lat}" long="${s.lon}" zoom="16"/>${where ? `<figcaption>${escapeHtml(where)}</figcaption>` : ''}</figure>`,
     '<p>Con quale app vuoi navigare?</p>',
     `<tg-button-row align="center">${url('Apple Maps', links.apple)}${url('Google Maps', links.google)}${url('Waze', links.waze)}</tg-button-row>`,

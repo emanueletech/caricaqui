@@ -1,5 +1,6 @@
 // OpenStreetMap via Overpass, one Italian region per query.
 import type { Connector, ConnectorType, SourceStation } from './types.ts';
+import { cleanCity } from './ocm.ts';
 import { cleanText, fetchWithRetry, normalizeConnectors, parsePowerKw, USER_AGENT } from './util.ts';
 
 /** Italian regions (ISO 3166-2, OSM admin_level=4). */
@@ -87,7 +88,7 @@ export function normalizeOsmElement(el: OsmElement): SourceStation | null {
     sourceId: `${el.type}/${el.id}`,
     name: cleanText(tags.name),
     address: street && number ? `${street} ${number}` : street,
-    city: cleanText(tags['addr:city']),
+    city: cleanCity(cleanText(tags['addr:city'])),
     province: cleanText(tags['addr:province']),
     lat,
     lon,

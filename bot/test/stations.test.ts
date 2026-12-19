@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchesFilters, NO_FILTERS, parseFilters } from '../../shared/stations.ts';
-import { formatAge, formatDistance } from '../src/texts.ts';
+import { formatAge, formatDistance, formatStation } from '../src/texts.ts';
 
 const ccs50 = { type: 'ccs' as const, powerKw: 50, quantity: 1 };
 const t2 = { type: 'type2' as const, powerKw: 22, quantity: 1 };
@@ -38,5 +38,20 @@ describe('formatting', () => {
     expect(formatAge('2026-12-19T09:00:00Z', now)).toBe('3 ore fa');
     expect(formatAge('2026-12-18T10:00:00Z', now)).toBe('ieri');
     expect(formatAge('2026-12-16T12:00:00Z', now)).toBe('3 giorni fa');
+  });
+});
+
+describe('formatStation', () => {
+  const base = { id: 1, lat: 45, lon: 9, distanceM: 1500, maxPowerKw: 22, connectors: [{ type: 'type2' as const, powerKw: 22, quantity: 2 }], last: null };
+  it('uses the operator as title when the name is just the street', () => {
+    const html = formatStation({ ...base, name: 'Via Roma 1', address: 'Via Roma, 1', city: 'Roma', operator: 'Acea' }, 1);
+    expect(html).toContain('<h4>1. Acea</h4>');
+    expect(html).toContain('<p>📍 Via Roma, 1, Roma</p>');
+  });
+  it('keeps a real name and shows the operator next to the address', () => {
+    const html = formatStation({ ...base, name: 'Esselunga', address: 'Viale Italia 3', city: 'Milano', operator: 'Enel X' }, 2);
+    expect(html).toContain('<h4>2. Esselunga</h4>');
+    expect(html).toContain('<p>📍 Viale Italia 3, Milano · Enel X</p>');
+    expect(html).toContain('📏 <b>1,5 km</b> · ⚡ <b>22 kW</b> · 🔌 Type 2');
   });
 });

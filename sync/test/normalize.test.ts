@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeOcmPoi, parseReference } from '../src/ocm.ts';
+import { cleanCity, cleanOperator, normalizeOcmPoi, parseReference } from '../src/ocm.ts';
 import { normalizeOsmElement } from '../src/osm.ts';
 import { parsePowerKw } from '../src/util.ts';
 
@@ -93,5 +93,14 @@ describe('normalizeOsmElement', () => {
     expect(normalizeOsmElement({ type: 'node', id: 1, lat: 1, lon: 1, tags: { bicycle: 'yes', 'socket:schuko': '2' } })).toBeNull();
     // Bikes allowed, but it also has a car socket: keep it.
     expect(normalizeOsmElement({ type: 'node', id: 1, lat: 1, lon: 1, tags: { bicycle: 'yes', 'socket:type2': '2' } })).not.toBeNull();
+  });
+});
+
+describe('cleanup', () => {
+  it('drops country suffixes from operators and translates English city names', () => {
+    expect(cleanOperator('Acea (IT)')).toBe('Acea');
+    expect(cleanOperator('Enel X Way')).toBe('Enel X Way');
+    expect(cleanCity('Rome')).toBe('Roma');
+    expect(cleanCity('Bergamo')).toBe('Bergamo');
   });
 });
