@@ -1,6 +1,6 @@
 // Sets the bot's profile on Telegram: photo, description and short description.
 // It changes the bot's settings: run only when one of them changes.
-//   node bot/scripts/profile.ts [brand/mascot-640.png]
+//   node bot/scripts/profile.ts [brand/mascot.png]
 import { readFileSync } from 'node:fs';
 
 // Shown in the empty chat, before /start (max 512 characters).
@@ -29,7 +29,7 @@ async function call(method: string, body: FormData | Record<string, unknown>) {
 
 const form = new FormData();
 form.append('photo', JSON.stringify({ type: 'static', photo: 'attach://photo_file' }));
-form.append('photo_file', new Blob([readFileSync(process.argv[2] ?? 'brand/mascot-640.png')], { type: 'image/png' }), 'photo.png');
+form.append('photo_file', new Blob([readFileSync(process.argv[2] ?? 'brand/mascot.png')], { type: 'image/png' }), 'photo.png');
 await call('setMyProfilePhoto', form);
 await call('setMyDescription', { description: DESCRIPTION });
 await call('setMyShortDescription', { short_description: SHORT_DESCRIPTION });
