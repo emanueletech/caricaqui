@@ -5,20 +5,21 @@
   "description": "Carica Qui: EV charging stations in Italy with community status reports. Telegram bot + Mini App on Cloudflare Workers + D1.",
   "license": "SEE LICENSE IN NOTICE",
   "type": "module",
-  "workspaces": [
-    "sync"
-  ],
   "scripts": {
     "test": "vitest run",
-    "typecheck": "npm run types -w sync && tsc -p sync/tsconfig.json && tsc -p sync/test/tsconfig.json",
-    "db:migrate:local": "wrangler d1 migrations apply caricaqui --local --config sync/wrangler.jsonc --persist-to .wrangler/state",
+    "typecheck": "tsc -p sync/tsconfig.json",
+    "db:migrate:local": "wrangler d1 migrations apply caricaqui --local --config db/wrangler.jsonc --persist-to .wrangler/state",
     "db:schema": "node scripts/dump-schema.mjs",
-    "sync:dev": "npm run dev -w sync"
+    "sync:local": "node sync/src/cli.ts --local",
+    "sync:remote": "node sync/src/cli.ts --remote"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
     "typescript": "^5.9.0",
     "vitest": "^5.1.2",
     "wrangler": "^4.176.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

@@ -40,15 +40,31 @@ export interface MergedStation {
   connectors: Connector[];
 }
 
-export interface Env {
-  DB: D1Database;
-  OCM_API_KEY?: string;
-  /** Comma-separated: 'ocm,osm' (default). Development only. */
-  SYNC_SOURCES?: string;
-  /** Comma-separated ISO 3166-2 codes to limit OSM to some regions. Development only. */
-  SYNC_OSM_REGIONS?: string;
+/** Value bound to a SQL parameter. */
+export type SqlValue = string | number | null;
+
+/** The subset of the D1 client API the sync uses, implemented for local SQLite and the D1 REST API. */
+export interface Stmt {
+  bind(...values: SqlValue[]): Stmt;
+}
+
+export interface Db {
+  prepare(sql: string): Stmt;
+  all<T>(stmt: Stmt): Promise<T[]>;
+  /** Runs the statements in one transaction. */
+  batch(stmts: Stmt[]): Promise<void>;
+}
+
+export interface SyncConfig {
+  ocmApiKey?: string;
+  /** 'ocm', 'osm' (default both). Development only. */
+  sources?: string[];
+  /** ISO 3166-2 codes to limit OSM to some regions. Development only. */
+  osmRegions?: string[];
   /** How many stale OSM regions to refresh per run (regions never fetched are always fetched). */
-  OSM_REGIONS_PER_RUN?: string;
-  /** Comma-separated Overpass endpoints, tried in order. */
-  OVERPASS_URLS?: string;
+  osmRegionsPerRun?: number;
+  /** Overpass endpoints, tried in order. */
+  overpassUrls?: string[];
+  /** Max D1 rows written per run (the free plan allows 100,000 a day per account). */
+  writeBudget?: number;
 }

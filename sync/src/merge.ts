@@ -1,7 +1,7 @@
 // Deduplication between Open Charge Map and OpenStreetMap (SPEC §4):
 // same station if closer than 30 m and same operator (or operator missing on one side).
-import type { Connector, MergedStation, SourceStation } from './types';
-import { normalizeConnectors } from './util';
+import type { Connector, MergedStation, SourceStation } from './types.ts';
+import { normalizeConnectors } from './util.ts';
 
 export const DUPLICATE_DISTANCE_M = 30;
 const CELL_DEG = 0.001; // ~111 m of latitude, larger than the match distance

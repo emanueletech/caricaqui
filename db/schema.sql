@@ -11,19 +11,12 @@ CREATE TABLE stations (
   operator     TEXT,
   max_power_kw REAL,
   access       TEXT NOT NULL DEFAULT 'public' CHECK (access IN ('public', 'membership')),
-  ocm_id       INTEGER UNIQUE,
-  osm_id       TEXT UNIQUE,            -- 'node/123', 'way/456', 'relation/789'
+  connectors   TEXT NOT NULL DEFAULT '[]', -- JSON: [{"type":"ccs","powerKw":150,"quantity":2}], type in type2|ccs|chademo|other
+  ocm_id       INTEGER,
+  osm_id       TEXT,                   -- 'node/123', 'way/456', 'relation/789'
   data_hash    TEXT,                   -- hash of the synced fields, to skip unchanged rows
   updated_at   TEXT NOT NULL,          -- ISO 8601 UTC
   removed_at   TEXT                    -- set when no source lists the station anymore
-);
-
-CREATE TABLE connectors (
-  id         INTEGER PRIMARY KEY,
-  station_id INTEGER NOT NULL REFERENCES stations (id) ON DELETE CASCADE,
-  type       TEXT NOT NULL CHECK (type IN ('type2', 'ccs', 'chademo', 'other')),
-  power_kw   REAL,
-  quantity   INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE reports (
@@ -44,20 +37,18 @@ CREATE TABLE sync_osm_regions (
   region     TEXT PRIMARY KEY,         -- ISO 3166-2 code, e.g. 'IT-25'
   fetched_at TEXT NOT NULL,
   count      INTEGER NOT NULL,
-  data       BLOB NOT NULL
+  data       TEXT NOT NULL
 );
 
 CREATE TABLE sync_runs (
   id          INTEGER PRIMARY KEY,
   started_at  TEXT NOT NULL,
   finished_at TEXT,
-  status      TEXT NOT NULL CHECK (status IN ('running', 'ok', 'skipped', 'error')),
+  status      TEXT NOT NULL CHECK (status IN ('running', 'ok', 'partial', 'skipped', 'error')),
   stats       TEXT                     -- JSON
 );
 
 CREATE INDEX idx_stations_lat_lon ON stations (lat, lon);
-
-CREATE INDEX idx_connectors_station ON connectors (station_id);
 
 CREATE INDEX idx_reports_station ON reports (station_id, created_at);
 

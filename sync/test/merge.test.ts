@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { collapseSameSite, haversineM, mergeSources, operatorKey, operatorsCompatible } from '../src/merge';
-import type { SourceStation } from '../src/types';
+import { collapseSameSite, haversineM, mergeSources, operatorKey, operatorsCompatible } from '../src/merge.ts';
+import type { SourceStation } from '../src/types.ts';
 
 export function station(p: Partial<SourceStation> & Pick<SourceStation, 'source' | 'sourceId' | 'lat' | 'lon'>): SourceStation {
   return { name: null, address: null, city: null, province: null, operator: null, operatorKeys: p.operator ? [p.operator] : [], access: 'public', connectors: [], ...p };

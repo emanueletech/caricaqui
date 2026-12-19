@@ -1,12 +1,11 @@
 // Whole sync run with Open Charge Map and Overpass mocked.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runSync } from '../src/index';
-import { REGIONS } from '../src/osm';
-import type { Env } from '../src/types';
-import { createD1, rawDb } from './d1-shim';
+import { LocalDb } from '../src/d1-local.ts';
+import { runSync } from '../src/index.ts';
+import { REGIONS } from '../src/osm.ts';
 
-vi.mock('../src/util', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/util')>()),
+vi.mock('../src/util.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../src/util.ts')>()),
   sleep: () => Promise.resolve(),
 }));
 
@@ -39,9 +38,6 @@ const poi = (id: number, lat: number) => ({
   Connections: [{ ConnectionTypeID: 33, PowerKW: 350, Quantity: 4 }],
 });
 
-function env(db: D1Database, extra: Partial<Env> = {}): Env {
-  return { DB: db, OCM_API_KEY: 'test', ...extra };
-}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -52,33 +48,33 @@ describe('runSync', () => {
   it('skips the merge until every region has a snapshot, then merges and deduplicates', async () => {
     mockFetch();
     ocmPois = [poi(1, 40), poi(2, 45)]; // poi 1 sits on the first region's OSM node
-    const db = createD1();
+    const db = LocalDb.memory();
 
     overpassDown = new Set(['IT-88']);
-    const first = await runSync(env(db));
+    const first = await runSync(db, { ocmApiKey: 'test' });
     expect(first.status).toBe('skipped');
     expect(first.stats.reason).toContain('IT-88');
-    expect(rawDb(db).prepare('SELECT count(*) AS n FROM stations').get()).toEqual({ n: 0 });
+    expect(db.raw.prepare('SELECT count(*) AS n FROM stations').get()).toEqual({ n: 0 });
 
     overpassDown = new Set();
-    const second = await runSync(env(db, { OSM_REGIONS_PER_RUN: '0' }));
+    const second = await runSync(db, { ocmApiKey: 'test', osmRegionsPerRun: 0 });
     expect(second.status).toBe('ok');
     expect(second.stats).toMatchObject({ osm: 20, ocm: 2, duplicates: 1, merged: 21, inserted: 21 });
     expect((second.stats.osmRefresh as { done: object }).done).toEqual({ 'IT-88': 1 }); // only the missing one
-    expect(rawDb(db).prepare('SELECT ocm_id, osm_id, operator, max_power_kw FROM stations WHERE ocm_id = 1').get()).toEqual({
-      ocm_id: 1, osm_id: 'node/1000', operator: 'Ionity', max_power_kw: 350,
+    expect(db.raw.prepare('SELECT ocm_id, osm_id, operator, max_power_kw, connectors FROM stations WHERE ocm_id = 1').get()).toEqual({
+      ocm_id: 1, osm_id: 'node/1000', operator: 'Ionity', max_power_kw: 350, connectors: '[{"type":"ccs","powerKw":350,"quantity":4}]',
     });
 
-    const runs = rawDb(db).prepare('SELECT status FROM sync_runs ORDER BY id').all();
+    const runs = db.raw.prepare('SELECT status FROM sync_runs ORDER BY id').all();
     expect(runs).toEqual([{ status: 'skipped' }, { status: 'ok' }]);
   });
 
   it('records an error and writes nothing when Open Charge Map fails', async () => {
     mockFetch();
-    const db = createD1();
-    const result = await runSync(env(db, { OCM_API_KEY: '' }));
+    const db = LocalDb.memory();
+    const result = await runSync(db, { ocmApiKey: '' });
     expect(result).toMatchObject({ status: 'error', stats: { error: 'OCM_API_KEY is not set' } });
-    expect(rawDb(db).prepare('SELECT count(*) AS n FROM stations').get()).toEqual({ n: 0 });
-    expect(rawDb(db).prepare('SELECT status FROM sync_runs').get()).toEqual({ status: 'error' });
+    expect(db.raw.prepare('SELECT count(*) AS n FROM stations').get()).toEqual({ n: 0 });
+    expect(db.raw.prepare('SELECT status FROM sync_runs').get()).toEqual({ status: 'error' });
   });
 });

@@ -1,6 +1,6 @@
 // OpenStreetMap via Overpass, one Italian region per query.
-import type { Connector, ConnectorType, SourceStation } from './types';
-import { cleanText, fetchWithRetry, normalizeConnectors, parsePowerKw, USER_AGENT } from './util';
+import type { Connector, ConnectorType, SourceStation } from './types.ts';
+import { cleanText, fetchWithRetry, normalizeConnectors, parsePowerKw, USER_AGENT } from './util.ts';
 
 /** Italian regions (ISO 3166-2, OSM admin_level=4). */
 export const REGIONS: Record<string, string> = {
@@ -26,7 +26,10 @@ export const REGIONS: Record<string, string> = {
   'IT-88': 'Sardegna',
 };
 
-export const DEFAULT_OVERPASS_URLS = ['https://overpass-api.de/api/interpreter'];
+export const DEFAULT_OVERPASS_URLS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter', // VK Maps mirror, used when the main one is busy
+];
 
 const SOCKET_TYPES: Record<string, ConnectorType> = {
   type2: 'type2',

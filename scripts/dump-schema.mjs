@@ -1,12 +1,9 @@
 // Writes db/schema.sql from the local D1 database (run `npm run db:migrate:local` first).
-import { readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { localD1Path } from '../sync/src/d1-local.ts';
 
-const dir = '.wrangler/state/v3/d1/miniflare-D1DatabaseObject';
-const file = readdirSync(dir).find((f) => f.endsWith('.sqlite') && f !== 'metadata.sqlite');
-if (!file) throw new Error(`No local D1 database in ${dir}`);
-const db = new DatabaseSync(join(dir, file), { readOnly: true });
+const db = new DatabaseSync(localD1Path(), { readOnly: true });
 const rows = db
   .prepare(
     `SELECT sql FROM sqlite_master

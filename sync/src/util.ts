@@ -1,15 +1,15 @@
-import type { Connector } from './types';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import type { Connector } from './types.ts';
 
 export const USER_AGENT = 'CaricaQui-sync/0.1 (+https://github.com/emanueletech/caricaqui)';
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
+  readonly status: number;
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
@@ -88,13 +88,11 @@ export function hashString(str: string): string {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-export async function gzipJson(value: unknown): Promise<Uint8Array> {
-  const stream = new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream('gzip'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+/** JSON -> gzip -> base64, to store snapshots as TEXT (portable through the D1 REST API). */
+export function packJson(value: unknown): string {
+  return gzipSync(JSON.stringify(value)).toString('base64');
 }
 
-export async function gunzipJson<T>(data: ArrayBuffer | Uint8Array | number[]): Promise<T> {
-  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return JSON.parse(await new Response(stream).text()) as T;
+export function unpackJson<T>(data: string): T {
+  return JSON.parse(gunzipSync(Buffer.from(data, 'base64')).toString('utf8')) as T;
 }

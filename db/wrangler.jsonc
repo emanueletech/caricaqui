@@ -1,0 +1,14 @@
+// D1 database shared by the bot and the sync. Used for migrations:
+//   npm run db:migrate:local   /   npx wrangler d1 migrations apply caricaqui --remote --config db/wrangler.jsonc
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "caricaqui-db",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "caricaqui",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

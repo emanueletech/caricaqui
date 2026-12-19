@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeOcmPoi, parseReference } from '../src/ocm';
-import { normalizeOsmElement } from '../src/osm';
-import { parsePowerKw } from '../src/util';
+import { normalizeOcmPoi, parseReference } from '../src/ocm.ts';
+import { normalizeOsmElement } from '../src/osm.ts';
+import { parsePowerKw } from '../src/util.ts';
 
 const ref = parseReference({
   Operators: [

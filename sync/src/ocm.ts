@@ -1,6 +1,6 @@
 // Open Charge Map: https://openchargemap.org/site/develop/api
-import type { Connector, ConnectorType, SourceStation } from './types';
-import { cleanText, fetchWithRetry, normalizeConnectors, USER_AGENT } from './util';
+import type { Connector, ConnectorType, SourceStation } from './types.ts';
+import { cleanText, fetchWithRetry, normalizeConnectors, USER_AGENT } from './util.ts';
 
 const API = 'https://api.openchargemap.io/v3';
 const PAGE_SIZE = 5000;
