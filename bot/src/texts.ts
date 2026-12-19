@@ -22,7 +22,7 @@ export const DATA_CREDITS =
 export const WELCOME = `<h2>⚡ Benvenuto in Carica Qui!</h2>
 <p>Trovo le colonnine di ricarica vicino a te, con lo stato segnalato da chi le usa.</p>
 <ul>
-<li>📍 <b>Colonnine vicine</b>: condividi la posizione e ti mostro le 5 più vicine</li>
+<li>📍 <b>Colonnine vicine</b>: condividi la posizione e scorri le colonnine più vicine</li>
 <li>⚙️ <b>Filtri</b>: potenza e tipo di presa</li>
 <li>ℹ️ <b>Aiuto</b>: come funziona</li>
 </ul>
@@ -30,7 +30,7 @@ export const WELCOME = `<h2>⚡ Benvenuto in Carica Qui!</h2>
 
 export const HELP = `<h2>ℹ️ Come funziona</h2>
 <h4>📍 Colonnine vicine</h4>
-<p>Tocca il tasto e condividi la posizione: ricevi le 5 colonnine più vicine che rispettano i tuoi filtri, con distanza, potenza, prese e ultimo stato segnalato. Con ➕ <b>Altre 5</b> vai avanti.</p>
+<p>Tocca il tasto e condividi la posizione: ricevi la colonnina più vicina che rispetta i tuoi filtri, con distanza, potenza, prese e ultimo stato segnalato. Con ◀️ ▶️ passi alle altre, in ordine di distanza.</p>
 <h4>🧭 Naviga</h4>
 <p>Apri il percorso in Apple Maps, Google Maps o Waze.</p>
 <h4>⚠️ Segnala</h4>
@@ -128,20 +128,31 @@ function cardTitle(s: NearbyStation): { title: string; showOperator: boolean } {
   return { title: escapeHtml(title), showOperator: !!s.operator && s.operator !== title };
 }
 
-/** One compact station card: title, key facts, address, status, navigation button. */
-export function formatStation(s: NearbyStation, n: number, now = Date.now()): string {
+/** Carousel card: one station at a time, with arrows to move along the list (sorted by distance). */
+export function formatStationCard(
+  s: NearbyStation,
+  index: number,
+  filters: Filters,
+  pages: { here: string; prev: string | null; next: string | null },
+  now = Date.now(),
+): string {
   const { title, showOperator } = cardTitle(s);
   const facts = [`📏 <b>${formatDistance(s.distanceM)}</b>`];
   if (s.maxPowerKw) facts.push(`⚡ <b>${decimal(s.maxPowerKw)} kW</b>`);
   const plugs = formatPlugTypes(s.connectors);
   if (plugs) facts.push(`🔌 ${plugs}`);
   const where = [[s.address, s.city].filter(Boolean).join(', '), showOperator ? s.operator : null].filter(Boolean).join(' · ');
+  const summary = filtersSummary(filters);
+  const arrows = [pages.prev && button('◀️ Precedente', pages.prev), pages.next && button('Successiva ▶️', pages.next)].filter(Boolean);
   return [
-    `<h4>${n}. ${title}</h4>`,
+    `<p><i>📍 ${index === 0 ? 'La più vicina' : `${index + 1}ª più vicina`}${summary ? ` · ⚙️ ${summary}` : ''}</i></p>`,
+    `<h3>${title}</h3>`,
     `<p>${facts.join(' · ')}</p>`,
     where ? `<p>📍 ${escapeHtml(where)}</p>` : '',
     `<p>${formatStatus(s.last, now)}</p>`,
-    `<tg-button-row align="left">${button('🧭 Naviga', `nav:${s.id}`, 'primary')}${button('⚠️ Segnala', `rep:${s.id}`)}</tg-button-row>`,
+    `<tg-button-row align="center">${button('🧭 Naviga', `nav:${s.id}`, 'primary')}${button('⚠️ Segnala', `rep:${s.id}:${pages.here}`)}</tg-button-row>`,
+    arrows.length ? `<hr/>\n<tg-button-row align="center">${arrows.join('')}</tg-button-row>` : '',
+    `<footer>${DATA_CREDITS}</footer>`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -154,22 +165,6 @@ export function filtersSummary(f: Filters): string | null {
     ...(f.onlyWorking ? [ONLY_WORKING_LABEL.toLowerCase()] : []),
   ];
   return parts.length ? parts.join(', ') : null;
-}
-
-export function formatNearby(
-  stations: NearbyStation[],
-  offset: number,
-  filters: Filters,
-  more: string | null,
-  now = Date.now(),
-): string {
-  const summary = filtersSummary(filters);
-  const parts = [offset === 0 ? '<h2>📍 Colonnine vicine</h2>' : `<h2>📍 Altre colonnine (${offset + 1}–${offset + stations.length})</h2>`];
-  if (summary) parts.push(`<p><i>⚙️ Filtri: ${summary}</i></p>`);
-  for (const [i, s] of stations.entries()) parts.push('<hr/>', formatStation(s, offset + i + 1, now));
-  if (more) parts.push('<hr/>', `<tg-button-row align="center">${button('➕ Altre 5', more)}</tg-button-row>`);
-  parts.push(`<footer>${DATA_CREDITS}</footer>`);
-  return parts.join('\n');
 }
 
 /** Station card for navigation: map and one button per app. */
@@ -185,33 +180,16 @@ export function formatNavigation(s: Pick<NearbyStation, 'name' | 'operator' | 'a
   ].join('\n');
 }
 
-type ReportStation = Pick<NearbyStation, 'id' | 'name' | 'operator' | 'address' | 'city' | 'last'>;
-
-function reportHeader(s: ReportStation, history: LastReport[], now: number): string[] {
-  const where = [s.address, s.city].filter(Boolean).join(', ');
-  const parts = [`<h4>⚠️ ${stationTitle(s)}</h4>`];
-  if (where) parts.push(`<p>📍 ${escapeHtml(where)}</p>`);
-  parts.push(`<p>Stato attuale: <b>${formatStatus(s.last, now)}</b></p>`);
-  if (history.length) {
-    parts.push('<p><b>Ultime segnalazioni</b></p>', `<ul>${history.map((r) => `<li>${formatStatus(r, now)}</li>`).join('')}</ul>`);
-  }
-  return parts;
-}
-
-/** Report menu: current status, recent history and one button per report type. */
-export function formatReportMenu(s: ReportStation, history: LastReport[], now = Date.now()): string {
+/** Report options only, in place of the card; "Annulla" goes back to it. */
+export function formatReportMenu(stationId: number, page: string): string {
+  const r = (label: string, code: string, style?: 'success' | 'danger') => button(label, `r:${stationId}:${code}:${page}`, style);
   return [
-    ...reportHeader(s, history, now),
-    '<hr/>',
+    '<h3>⚠️ Segnala</h3>',
     '<p>Com\'è la colonnina adesso?</p>',
-    `<tg-button-row align="center">${button(STATUS.working, `r:${s.id}:w`, 'success')}${button(STATUS.broken, `r:${s.id}:b`, 'danger')}</tg-button-row>`,
-    `<tg-button-row align="center">${button(STATUS.never_activated, `r:${s.id}:n`)}${button('🚗 Occupata da chi non ricarica', `r:${s.id}:o`)}</tg-button-row>`,
+    `<tg-button-row align="center">${r(STATUS.working, 'w', 'success')}${r(STATUS.broken, 'b', 'danger')}</tg-button-row>`,
+    `<tg-button-row align="center">${r(STATUS.never_activated, 'n')}${r('🚗 Occupata da chi non ricarica', 'o')}</tg-button-row>`,
+    `<tg-button-row align="center">${button('↩️ Annulla', `p:${page}`)}</tg-button-row>`,
   ].join('\n');
-}
-
-/** Shown in place of the menu once the report is saved. */
-export function formatReportSaved(s: ReportStation, history: LastReport[], now = Date.now()): string {
-  return [...reportHeader(s, history, now), '<hr/>', '<p>🙏 <b>Grazie!</b> La tua segnalazione aiuta tutti gli altri automobilisti.</p>'].join('\n');
 }
 
 export const REPORT_TOO_SOON = 'Hai già segnalato questa colonnina nelle ultime 6 ore.';

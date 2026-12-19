@@ -5,7 +5,8 @@ import {
   type Connector, type Filters, LAST_REPORT_SQL, type LastReport, matchesFilters, parseLastReport, statusCutoffs,
 } from '../../shared/stations.ts';
 
-export const PAGE_SIZE = 5;
+/** The bot shows one station at a time, with arrows. */
+export const PAGE_SIZE = 1;
 /** Radii tried in turn until a page (plus one, to know if there are more) is found. */
 export const RADII_KM = [5, 20, 60, 150];
 /** Rows per query, nearest first (sorted by D1, so the Worker stays within its CPU limit). */

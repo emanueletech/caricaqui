@@ -84,29 +84,37 @@ describe('bot', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('lists the 5 nearest stations as cards with navigation buttons and "Altre 5"', async () => {
-    for (let i = 1; i <= 7; i++) addStation(i, 45 + i * 0.001, 9, [CCS]); // ~111 m apart
+  it('shows one station at a time and moves with the arrows in the same message', async () => {
+    for (let i = 1; i <= 3; i++) addStation(i, 45 + i * 0.001, 9, [CCS]); // ~111 m apart
     addStation(99, 46.5, 9, [CCS]); // 166 km away: never listed
     await bot().handleUpdate(message({ location: HERE }));
     expect(calls[0].method).toBe('sendRichMessage');
     const html = rich(calls[0]);
-    expect(html).toContain('<h2>📍 Colonnine vicine</h2>');
-    expect(html).toContain('<h4>1. S1</h4>');
+    expect(html).toContain('<p><i>📍 La più vicina</i></p>');
+    expect(html).toContain('<h3>S1</h3>');
     expect(html).toContain('<p>📏 <b>110 m</b> · ⚡ <b>150 kW</b> · 🔌 CCS</p>');
     expect(html).toContain('<p>📍 Ionity</p>');
     expect(html).toContain('❔ Nessuna segnalazione');
-    expect(html).not.toContain('<table');
-    expect(html).toContain('<tg-button type="callback_data" style="primary" data="nav:1">🧭 Naviga</tg-button>');
-    expect(html).toContain('<tg-button type="callback_data" data="more:45.0000:9.0000:5">➕ Altre 5</tg-button>');
+    expect(html).toContain('style="primary" data="nav:1">🧭 Naviga</tg-button>');
+    expect(html).toContain('data="rep:1:45.0000:9.0000:0">⚠️ Segnala</tg-button>');
+    expect(html).toContain('data="p:45.0000:9.0000:1">Successiva ▶️</tg-button>');
+    expect(html).not.toContain('Precedente');
     expect(html).toContain('<footer>Dati: <a href="https://openchargemap.org">Open Charge Map</a>');
-    expect(html).not.toContain('S6');
+    expect(html).not.toContain('S2');
 
-    calls = [];
-    await bot().handleUpdate(callback('more:45.0000:9.0000:5'));
-    const more = rich(calls.find((c) => c.method === 'sendRichMessage')!);
-    expect(more).toContain('Altre colonnine (6–7)');
-    expect(more).toContain('<h4>7. S7</h4>');
-    expect(more).not.toContain('Altre 5'); // no more pages
+    const page = async (data: string) => {
+      calls = [];
+      await bot().handleUpdate(callback(data));
+      return rich(calls.find((c) => c.method === 'editMessageText')!);
+    };
+    const second = await page('p:45.0000:9.0000:1');
+    expect(second).toContain('2ª più vicina');
+    expect(second).toContain('<h3>S2</h3>');
+    expect(second).toContain('data="p:45.0000:9.0000:0">◀️ Precedente');
+    expect(second).toContain('data="p:45.0000:9.0000:2">Successiva ▶️');
+    const last = await page('p:45.0000:9.0000:2');
+    expect(last).toContain('<h3>S3</h3>');
+    expect(last).not.toContain('Successiva');
   });
 
   it('widens the search radius when nothing is close', async () => {
@@ -125,8 +133,10 @@ describe('bot', () => {
     report.run(2, 'broken', ago(1));
     await bot().handleUpdate(message({ location: HERE }));
     const text = rich(calls[0]);
-    expect(text).toMatch(/1\. S1[\s\S]*✅ Funziona · 2 giorni fa[\s\S]*2\. S2/);
-    expect(text).toMatch(/2\. S2[\s\S]*❌ Guasta · un'ora fa/);
+    expect(text).toMatch(/S1[\s\S]*✅ Funziona · 2 giorni fa/);
+    calls = [];
+    await bot().handleUpdate(callback('p:45.0000:9.0000:1'));
+    expect(rich(calls.find((c) => c.method === 'editMessageText')!)).toMatch(/S2[\s\S]*❌ Guasta · un'ora fa/);
   });
 
   it('toggles filters, saves them per user and applies them to the search', async () => {
@@ -158,8 +168,8 @@ describe('bot', () => {
     calls = [];
     await bot().handleUpdate(message({ location: HERE }));
     const text = rich(calls[0]);
-    expect(text).toContain('⚙️ Filtri: DC >22 kW');
-    expect(text).toContain('1. S2');
+    expect(text).toContain('⚙️ DC >22 kW');
+    expect(text).toContain('<h3>S2</h3>');
     expect(text).not.toContain('S1');
   });
 
@@ -176,43 +186,38 @@ describe('bot', () => {
     ]);
   });
 
-  it('reports a station: menu, saved report, new status and history', async () => {
+  it('reports a station in place of the card, then shows the card again with the new status', async () => {
     addStation(1, 45.001, 9, [CCS]);
-    await bot().handleUpdate(message({ location: HERE }));
-    expect(rich(calls[0])).toContain('data="rep:1">⚠️ Segnala</tg-button>');
+    const edited = async (data: string) => {
+      calls = [];
+      await bot().handleUpdate(callback(data));
+      return calls;
+    };
+    const menuCalls = await edited('rep:1:45.0000:9.0000:0');
+    const menu = rich(menuCalls.find((c) => c.method === 'editMessageText')!);
+    expect(menu).toContain('<h3>⚠️ Segnala</h3>');
+    expect(menu).not.toContain('S1'); // station data replaced by the options
+    expect(menu).toContain('style="danger" data="r:1:b:45.0000:9.0000:0">❌ Guasta</tg-button>');
+    expect(menu).toContain('data="p:45.0000:9.0000:0">↩️ Annulla</tg-button>');
 
-    calls = [];
-    await bot().handleUpdate(callback('rep:1'));
-    const menu = rich(calls.find((c) => c.method === 'sendRichMessage')!);
-    expect(menu).toContain('<h4>⚠️ S1</h4>');
-    expect(menu).toContain('Stato attuale: <b>❔ Nessuna segnalazione</b>');
-    expect(menu).toContain('style="danger" data="r:1:b">❌ Guasta</tg-button>');
-    expect(menu).not.toContain('Ultime segnalazioni');
-
-    calls = [];
-    await bot().handleUpdate(callback('r:1:b'));
-    expect(calls[0]).toMatchObject({ method: 'answerCallbackQuery', payload: { text: 'Segnalazione registrata, grazie!' } });
-    const saved = rich(calls.find((c) => c.method === 'editMessageText')!);
-    expect(saved).toContain('Stato attuale: <b>❌ Guasta · adesso</b>');
-    expect(saved).toContain('<ul><li>❌ Guasta · adesso</li></ul>');
-    expect(saved).not.toContain('data="r:1:');
+    const saved = await edited('r:1:b:45.0000:9.0000:0');
+    expect(saved[0]).toMatchObject({ method: 'answerCallbackQuery', payload: { text: 'Segnalazione registrata, grazie!' } });
+    const card = rich(saved.find((c) => c.method === 'editMessageText')!);
+    expect(card).toContain('<h3>S1</h3>');
+    expect(card).toContain('❌ Guasta · adesso');
     const rows = db.raw.prepare('SELECT station_id, type, user_hash FROM reports').all();
     expect(rows).toEqual([{ station_id: 1, type: 'broken', user_hash: expect.not.stringContaining('42') }]);
-
-    calls = [];
-    await bot().handleUpdate(message({ location: HERE }));
-    expect(rich(calls[0])).toContain('❌ Guasta · adesso');
   });
 
   it('limits reports to one per station every 6 hours and 30 a day', async () => {
     for (let i = 1; i <= 31; i++) addStation(i, 45 + i * 0.001, 9, [CCS]);
-    await bot().handleUpdate(callback('r:1:w'));
+    await bot().handleUpdate(callback('r:1:w:45.0000:9.0000:0'));
     calls = [];
-    await bot().handleUpdate(callback('r:1:o'));
+    await bot().handleUpdate(callback('r:1:o:45.0000:9.0000:0'));
     expect(calls[0]).toMatchObject({ payload: { text: 'Hai già segnalato questa colonnina nelle ultime 6 ore.', show_alert: true } });
-    for (let i = 2; i <= 30; i++) await bot().handleUpdate(callback(`r:${i}:w`));
+    for (let i = 2; i <= 30; i++) await bot().handleUpdate(callback(`r:${i}:w:45.0000:9.0000:0`));
     calls = [];
-    await bot().handleUpdate(callback('r:31:w'));
+    await bot().handleUpdate(callback('r:31:w:45.0000:9.0000:0'));
     expect(calls[0].payload.text).toContain('limite di 30 segnalazioni');
     expect(db.raw.prepare('SELECT COUNT(*) AS n FROM reports').get()).toEqual({ n: 30 });
   });

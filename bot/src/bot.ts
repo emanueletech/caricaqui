@@ -4,11 +4,11 @@ import type { Db } from '../../shared/db.ts';
 import type { ConnectorFilter, Filters, PowerClass } from '../../shared/stations.ts';
 import { findNearby, getStation } from './nearby.ts';
 import {
-  BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, FILTERS_INTRO, filtersSaved, formatNavigation, formatNearby, formatReportMenu,
-  formatReportSaved, HELP, MAP_SOON, noResults, ONLY_WORKING_LABEL, POWER_LABELS, REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON,
+  BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, FILTERS_INTRO, filtersSaved, formatNavigation, formatReportMenu, formatStationCard,
+  HELP, MAP_SOON, noResults, ONLY_WORKING_LABEL, POWER_LABELS, REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON,
   STATION_GONE, USE_BUTTONS, WELCOME,
 } from './texts.ts';
-import { addReport, recentReports, REPORT_CODES } from './reports.ts';
+import { addReport, REPORT_CODES } from './reports.ts';
 import { loadFilters, saveFilters, userHash } from './users.ts';
 
 export interface BotConfig {
@@ -65,15 +65,20 @@ export function createBot(config: BotConfig): Bot {
     if (ctx.chat?.type === 'private' || (ctx.callbackQuery && !ctx.chat)) await next();
   });
 
-  async function sendNearby(ctx: Context, lat: number, lon: number, offset: number) {
+  /** Shows the station at `index` (by distance): a new message, or the same one edited by the arrows. */
+  async function showStation(ctx: Context, lat: number, lon: number, index: number, edit: boolean) {
     const filters = await loadFilters(db, await hashOf(ctx));
-    const { stations, hasMore, radiusKm } = await findNearby(db, lat, lon, filters, offset);
-    if (stations.length === 0) {
-      await ctx.reply(noResults(offset, radiusKm, filters), { ...html, reply_markup: keyboard });
-      return;
-    }
-    const more = hasMore ? `more:${coord(lat)}:${coord(lon)}:${offset + stations.length}` : null;
-    await ctx.replyWithRichMessage({ html: formatNearby(stations, offset, filters, more), skip_entity_detection: true });
+    const { stations, hasMore, radiusKm } = await findNearby(db, lat, lon, filters, index);
+    const page = (i: number) => `${coord(lat)}:${coord(lon)}:${i}`;
+    const html = stations.length
+      ? formatStationCard(stations[0], index, filters, {
+          here: page(index),
+          prev: index > 0 ? `p:${page(index - 1)}` : null,
+          next: hasMore ? `p:${page(index + 1)}` : null,
+        })
+      : `<p>${noResults(index, radiusKm, filters)}</p>`;
+    if (edit) await ctx.editMessageText({ html, skip_entity_detection: true });
+    else await ctx.replyWithRichMessage({ html, skip_entity_detection: true });
   }
 
   bot.command('start', (ctx) => ctx.replyWithRichMessage({ html: WELCOME }, { reply_markup: keyboard }));
@@ -85,12 +90,14 @@ export function createBot(config: BotConfig): Bot {
   });
 
   // The location is used for this search only and never stored (SPEC §7).
-  bot.on('message:location', (ctx) => sendNearby(ctx, ctx.msg.location.latitude, ctx.msg.location.longitude, 0));
+  bot.on('message:location', (ctx) => showStation(ctx, ctx.msg.location.latitude, ctx.msg.location.longitude, 0, false));
 
-  bot.callbackQuery(/^more:(-?\d+\.\d+):(-?\d+\.\d+):(\d+)$/, async (ctx) => {
+  // Page = position of the search (rounded) and index in the list: arrows, "Annulla" and reports come back to it.
+  const PAGE = '(-?\\d+\\.\\d+):(-?\\d+\\.\\d+):(\\d+)';
+  bot.callbackQuery(new RegExp(`^p:${PAGE}$`), async (ctx) => {
     await ctx.answerCallbackQuery();
-    const [, lat, lon, offset] = ctx.match;
-    await sendNearby(ctx, Number(lat), Number(lon), Number(offset));
+    const [, lat, lon, index] = ctx.match;
+    await showStation(ctx, Number(lat), Number(lon), Number(index), true);
   });
 
   bot.callbackQuery(/^nav:(\d+)$/, async (ctx) => {
@@ -103,31 +110,30 @@ export function createBot(config: BotConfig): Bot {
     await ctx.replyWithRichMessage({ html: formatNavigation(station), skip_entity_detection: true });
   });
 
-  bot.callbackQuery(/^rep:(\d+)$/, async (ctx) => {
-    const id = Number(ctx.match[1]);
-    const station = await getStation(db, id);
-    if (!station) {
+  bot.callbackQuery(new RegExp(`^rep:(\\d+):${PAGE}$`), async (ctx) => {
+    const [, id, lat, lon, index] = ctx.match;
+    if (!(await getStation(db, Number(id)))) {
       await ctx.answerCallbackQuery({ text: STATION_GONE });
       return;
     }
     await ctx.answerCallbackQuery();
-    await ctx.replyWithRichMessage({ html: formatReportMenu(station, await recentReports(db, id)), skip_entity_detection: true });
+    await ctx.editMessageText({ html: formatReportMenu(Number(id), `${lat}:${lon}:${index}`), skip_entity_detection: true });
   });
 
-  bot.callbackQuery(/^r:(\d+):([wbno])$/, async (ctx) => {
-    const id = Number(ctx.match[1]);
-    if (!(await getStation(db, id))) {
+  bot.callbackQuery(new RegExp(`^r:(\\d+):([wbno]):${PAGE}$`), async (ctx) => {
+    const [, id, code, lat, lon, index] = ctx.match;
+    if (!(await getStation(db, Number(id)))) {
       await ctx.answerCallbackQuery({ text: STATION_GONE });
       return;
     }
-    const result = await addReport(db, id, await hashOf(ctx), REPORT_CODES[ctx.match[2]]);
+    const result = await addReport(db, Number(id), await hashOf(ctx), REPORT_CODES[code]);
     if (result !== 'ok') {
       await ctx.answerCallbackQuery({ text: result === 'too_soon' ? REPORT_TOO_SOON : REPORT_DAILY_LIMIT, show_alert: true });
       return;
     }
     await ctx.answerCallbackQuery({ text: REPORT_THANKS });
-    const station = (await getStation(db, id))!;
-    await ctx.editMessageText({ html: formatReportSaved(station, await recentReports(db, id)), skip_entity_detection: true });
+    // Back to the card, with the new status.
+    await showStation(ctx, Number(lat), Number(lon), Number(index), true);
   });
 
   bot.callbackQuery('f:done', async (ctx) => {

@@ -1,24 +1,14 @@
 // Community reports (SPEC §3.4): anonymous, with anti-spam limits.
 import type { Db } from '../../shared/db.ts';
-import { REPORT_TTL_MS, type LastReport, type ReportType } from '../../shared/stations.ts';
+import type { ReportType } from '../../shared/stations.ts';
 
 /** One report per user per station in this window. */
 export const SAME_STATION_WINDOW_MS = 6 * 3600_000;
 /** Reports per user in 24 hours. */
 export const DAILY_LIMIT = 30;
-/** Reports shown in a station's history. */
-export const HISTORY_SIZE = 5;
 
 /** Short codes keep callback data small. */
 export const REPORT_CODES: Record<string, ReportType> = { w: 'working', b: 'broken', n: 'never_activated', o: 'occupied' };
-
-export async function recentReports(db: Db, stationId: number, now = Date.now()): Promise<LastReport[]> {
-  return db.all<LastReport>(
-    db
-      .prepare('SELECT type, created_at AS at FROM reports WHERE station_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT ?')
-      .bind(stationId, new Date(now - REPORT_TTL_MS).toISOString(), HISTORY_SIZE),
-  );
-}
 
 export type AddResult = 'ok' | 'too_soon' | 'daily_limit';
 
