@@ -63,6 +63,11 @@ describe('mergeSources', () => {
     expect(stations.find((s) => s.osmId === 'node/far')!.ocmId).toBeNull();
   });
 
+  it('drops coordinates outside Italy', () => {
+    const ocm = [station({ source: 'ocm', sourceId: '1', lat: 0, lon: 0 }), station({ source: 'ocm', sourceId: '2', lat: 68, lon: 15 })];
+    expect(mergeSources(ocm, [])).toMatchObject({ stations: [], outsideItaly: 2 });
+  });
+
   it('drops repeated OSM ids (ways crossing a region border)', () => {
     const osm = [station({ source: 'osm', sourceId: 'way/1', lat: LAT, lon: LON }), station({ source: 'osm', sourceId: 'way/1', lat: LAT, lon: LON })];
     expect(mergeSources([], osm).stations).toHaveLength(1);

@@ -100,6 +100,7 @@ export async function runSync(db: Db, config: SyncConfig): Promise<SyncResult> {
     stats.merged = merged.stations.length;
     stats.duplicates = merged.matched;
     stats.osmCollapsed = merged.osmCollapsed;
+    stats.ocmOutsideItaly = merged.outsideItaly;
     // Removing stations is safe only when every source was fully read.
     const complete = sources.has('ocm') && sources.has('osm') && subset.length === 0;
     const applied = await applyToDb(db, merged.stations, { now, removeMissing: complete, writeBudget: config.writeBudget });

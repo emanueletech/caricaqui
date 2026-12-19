@@ -13,3 +13,8 @@ export function boundingBox(lat: number, lon: number, radiusKm: number) {
   const dLon = radiusKm / (111.32 * Math.cos((lat * Math.PI) / 180));
   return { minLat: lat - dLat, maxLat: lat + dLat, minLon: lon - dLon, maxLon: lon + dLon };
 }
+
+/** Rough bounding box of Italy (Lampedusa to the Alps, Sardinia to Apulia), to drop wrong coordinates. */
+export function inItaly(lat: number, lon: number): boolean {
+  return lat >= 35.2 && lat <= 47.2 && lon >= 6.5 && lon <= 18.7;
+}

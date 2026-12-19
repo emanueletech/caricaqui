@@ -1,7 +1,7 @@
 // Deduplication between Open Charge Map and OpenStreetMap (SPEC §4):
 // same station if closer than 30 m and same operator (or operator missing on one side).
 import type { Connector, MergedStation, SourceStation } from './types.ts';
-import { haversineM } from '../../shared/geo.ts';
+import { haversineM, inItaly } from '../../shared/geo.ts';
 import { normalizeConnectors } from './util.ts';
 
 export { haversineM };
@@ -144,9 +144,10 @@ export function collapseSameSite(input: SourceStation[]): SourceStation[] {
 export function mergeSources(
   ocmIn: SourceStation[],
   osmIn: SourceStation[],
-): { stations: MergedStation[]; matched: number; osmCollapsed: number } {
-  const ocm = uniqueById(ocmIn);
-  const osm = collapseSameSite(uniqueById(osmIn));
+): { stations: MergedStation[]; matched: number; osmCollapsed: number; outsideItaly: number } {
+  // Sources sometimes carry wrong coordinates (0,0 or outside the country).
+  const ocm = uniqueById(ocmIn).filter((s) => inItaly(s.lat, s.lon));
+  const osm = collapseSameSite(uniqueById(osmIn).filter((s) => inItaly(s.lat, s.lon)));
   const grid = buildGrid(ocm);
 
   const pairs: Array<{ o: number; m: number; d: number }> = [];
@@ -180,5 +181,5 @@ export function mergeSources(
   osm.forEach((s, m) => {
     if (!osmPaired.has(m)) stations.push(toMerged(s, null));
   });
-  return { stations, matched: ocmPair.size, osmCollapsed: osmIn.length - osm.length };
+  return { stations, matched: ocmPair.size, osmCollapsed: osmIn.length - osm.length, outsideItaly: ocmIn.length - ocm.length };
 }
