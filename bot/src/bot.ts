@@ -4,8 +4,8 @@ import type { Db } from '../../shared/db.ts';
 import type { ConnectorFilter, Filters, PowerClass } from '../../shared/stations.ts';
 import { findNearby, getStation } from './nearby.ts';
 import {
-  BUTTONS, CONNECTOR_LABELS, FILTERS_INTRO, formatNearby, HELP, MAP_SOON, navigationLinks, noResults, ONLY_WORKING_LABEL,
-  POWER_LABELS, STATION_GONE, stationTitle, USE_BUTTONS, WELCOME,
+  BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, FILTERS_INTRO, filtersSaved, formatNavigation, formatNearby, HELP, MAP_SOON,
+  noResults, ONLY_WORKING_LABEL, POWER_LABELS, STATION_GONE, USE_BUTTONS, WELCOME,
 } from './texts.ts';
 import { loadFilters, saveFilters, userHash } from './users.ts';
 
@@ -27,13 +27,19 @@ export function mainKeyboard(miniAppUrl?: string): Keyboard {
   return kb.text(BUTTONS.filters).text(BUTTONS.help).resized().persistent();
 }
 
+/** Active filters are green with a check mark. */
 export function filtersKeyboard(f: Filters): InlineKeyboard {
-  const mark = (on: boolean, label: string) => (on ? `✓ ${label}` : label);
   const kb = new InlineKeyboard();
-  for (const p of Object.keys(POWER_LABELS) as PowerClass[]) kb.text(mark(f.power.includes(p), POWER_LABELS[p]), `f:${p}`);
+  const toggle = (on: boolean, label: string, data: string) => {
+    kb.text(on ? `✓ ${label}` : label, data);
+    if (on) kb.success();
+  };
+  for (const p of Object.keys(POWER_LABELS) as PowerClass[]) toggle(f.power.includes(p), POWER_LABELS[p], `f:${p}`);
   kb.row();
-  for (const c of ['type2', 'ccs', 'chademo'] as ConnectorFilter[]) kb.text(mark(f.connectors.includes(c), CONNECTOR_LABELS[c]), `f:${c}`);
-  return kb.row().text(mark(f.onlyWorking, ONLY_WORKING_LABEL), 'f:ok');
+  for (const c of ['type2', 'ccs', 'chademo'] as ConnectorFilter[]) toggle(f.connectors.includes(c), CONNECTOR_LABELS[c], `f:${c}`);
+  kb.row();
+  toggle(f.onlyWorking, ONLY_WORKING_LABEL, 'f:ok');
+  return kb.row().text(FILTERS_DONE_BUTTON, 'f:done').primary();
 }
 
 export function toggleFilter(f: Filters, key: string): Filters {
@@ -64,14 +70,12 @@ export function createBot(config: BotConfig): Bot {
       await ctx.reply(noResults(offset, radiusKm, filters), { ...html, reply_markup: keyboard });
       return;
     }
-    const kb = new InlineKeyboard();
-    stations.forEach((s, i) => kb.text(`🧭 ${offset + i + 1}`, `nav:${s.id}`));
-    if (hasMore) kb.row().text('➕ Altre 5', `more:${coord(lat)}:${coord(lon)}:${offset + stations.length}`);
-    await ctx.reply(formatNearby(stations, offset, filters), { ...html, reply_markup: kb });
+    const more = hasMore ? `more:${coord(lat)}:${coord(lon)}:${offset + stations.length}` : null;
+    await ctx.replyWithRichMessage({ html: formatNearby(stations, offset, filters, more), skip_entity_detection: true });
   }
 
-  bot.command('start', (ctx) => ctx.reply(WELCOME, { ...html, reply_markup: keyboard }));
-  bot.hears(BUTTONS.help, (ctx) => ctx.reply(HELP, { ...html, reply_markup: keyboard }));
+  bot.command('start', (ctx) => ctx.replyWithRichMessage({ html: WELCOME }, { reply_markup: keyboard }));
+  bot.hears(BUTTONS.help, (ctx) => ctx.replyWithRichMessage({ html: HELP }, { reply_markup: keyboard }));
   bot.hears(BUTTONS.map, (ctx) => ctx.reply(MAP_SOON, { ...html, reply_markup: keyboard }));
   bot.hears(BUTTONS.filters, async (ctx) => {
     const filters = await loadFilters(db, await hashOf(ctx));
@@ -94,11 +98,13 @@ export function createBot(config: BotConfig): Bot {
       return;
     }
     await ctx.answerCallbackQuery();
-    const links = navigationLinks(station.lat, station.lon);
-    await ctx.reply(`🧭 <b>${stationTitle(station)}</b>\nCon quale app vuoi navigare?`, {
-      ...html,
-      reply_markup: new InlineKeyboard().url('Apple Maps', links.apple).url('Google Maps', links.google).url('Waze', links.waze),
-    });
+    await ctx.replyWithRichMessage({ html: formatNavigation(station), skip_entity_detection: true });
+  });
+
+  bot.callbackQuery('f:done', async (ctx) => {
+    const filters = await loadFilters(db, await hashOf(ctx));
+    await ctx.answerCallbackQuery({ text: 'Filtri salvati' });
+    await ctx.editMessageText(filtersSaved(filters), html);
   });
 
   bot.callbackQuery(/^f:(ac|dc|hpc|type2|ccs|chademo|ok)$/, async (ctx) => {

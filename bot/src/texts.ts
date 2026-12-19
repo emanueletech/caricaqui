@@ -18,32 +18,44 @@ export const DATA_CREDITS =
   'Dati: <a href="https://openchargemap.org">Open Charge Map</a> e i suoi fornitori · ' +
   '© <a href="https://www.openstreetmap.org/copyright">contributori OpenStreetMap</a> (ODbL)';
 
-export const WELCOME = `⚡ <b>Benvenuto in Carica Qui!</b>
+// Rich messages (Bot API 10.1): https://core.telegram.org/bots/api#rich-message-formatting-options
+export const WELCOME = `<h2>⚡ Benvenuto in Carica Qui!</h2>
+<p>Trovo le colonnine di ricarica vicino a te, con lo stato segnalato da chi le usa.</p>
+<ul>
+<li>📍 <b>Colonnine vicine</b>: condividi la posizione e ti mostro le 5 più vicine</li>
+<li>⚙️ <b>Filtri</b>: potenza e tipo di presa</li>
+<li>ℹ️ <b>Aiuto</b>: come funziona</li>
+</ul>
+<footer>${CREDITS}</footer>`;
 
-Trovo le colonnine di ricarica vicino a te, con lo stato segnalato da chi le usa.
-
-📍 <b>Colonnine vicine</b>: condividi la posizione e ti mostro le 5 più vicine.
-⚙️ <b>Filtri</b>: potenza e tipo di presa.
-ℹ️ <b>Aiuto</b>: come funziona.
-
-${CREDITS}`;
-
-export const HELP = `ℹ️ <b>Come funziona</b>
-
-📍 <b>Colonnine vicine</b>: tocca il tasto e condividi la posizione. Ricevi le 5 colonnine più vicine che rispettano i tuoi filtri, con distanza, potenza, prese e ultimo stato segnalato. Con ➕ <b>Altre 5</b> vai avanti.
-🧭 <b>Naviga</b>: apri il percorso in Apple Maps, Google Maps o Waze.
-⚙️ <b>Filtri</b>: potenza (AC fino a 22 kW, DC oltre 22 kW, HPC da 150 kW), prese (Type 2, CCS, CHAdeMO) e solo colonnine funzionanti.
-
-<b>Stato</b>: ✅ funziona · ❌ guasta · ⏳ mai attivata · 🚗 occupata · ❔ nessuna segnalazione recente
-
-🔒 La posizione serve solo per la ricerca e non viene salvata.
-
-${DATA_CREDITS}
-${CREDITS}`;
+export const HELP = `<h2>ℹ️ Come funziona</h2>
+<h4>📍 Colonnine vicine</h4>
+<p>Tocca il tasto e condividi la posizione: ricevi le 5 colonnine più vicine che rispettano i tuoi filtri, con distanza, potenza, prese e ultimo stato segnalato. Con ➕ <b>Altre 5</b> vai avanti.</p>
+<h4>🧭 Naviga</h4>
+<p>Apri il percorso in Apple Maps, Google Maps o Waze.</p>
+<h4>⚙️ Filtri</h4>
+<table compact>
+<tr><td><b>Potenza</b></td><td>AC fino a 22 kW · DC oltre 22 kW · HPC da 150 kW</td></tr>
+<tr><td><b>Prese</b></td><td>Type 2 · CCS · CHAdeMO</td></tr>
+<tr><td><b>Stato</b></td><td>solo colonnine funzionanti</td></tr>
+</table>
+<h4>📡 Stato delle colonnine</h4>
+<p>✅ funziona · ❌ guasta · ⏳ mai attivata · 🚗 occupata · ❔ nessuna segnalazione recente</p>
+<blockquote>🔒 La posizione serve solo per la ricerca e non viene salvata.</blockquote>
+<footer>${DATA_CREDITS}</footer>
+<footer>${CREDITS}</footer>`;
 
 export const USE_BUTTONS = 'Usa i tasti qui sotto 👇';
 export const MAP_SOON = '🗺️ La mappa arriva presto. Intanto usa 📍 <b>Colonnine vicine</b>.';
-export const FILTERS_INTRO = '⚙️ <b>Filtri</b>\nTocca per attivare o disattivare. Valgono per le ricerche e per la mappa.';
+export const FILTERS_INTRO = '⚙️ <b>Filtri</b>\nTocca per attivare o disattivare, poi premi <b>Fatto</b>. Valgono per le ricerche e per la mappa.';
+export const FILTERS_DONE_BUTTON = '✅ Fatto';
+
+export function filtersSaved(f: Filters): string {
+  const summary = filtersSummary(f);
+  return summary
+    ? `⚙️ <b>Filtri salvati</b>: ${summary}\nTocca 📍 <b>Colonnine vicine</b> per cercare.`
+    : '⚙️ <b>Nessun filtro</b>: vedrai tutte le colonnine.\nTocca 📍 <b>Colonnine vicine</b> per cercare.';
+}
 export const STATION_GONE = 'Questa colonnina non è più disponibile.';
 
 export const POWER_LABELS = { ac: 'AC ≤22 kW', dc: 'DC >22 kW', hpc: 'HPC ≥150 kW' } as const;
@@ -93,18 +105,28 @@ export function stationTitle(s: Pick<NearbyStation, 'name' | 'operator'>): strin
   return escapeHtml(s.name ?? s.operator ?? 'Colonnina di ricarica');
 }
 
+/** Escapes text for HTML attributes and content. */
+const attr = (v: string) => escapeHtml(v).replace(/"/g, '&quot;');
+
+const button = (label: string, data: string, style?: 'primary' | 'success') =>
+  `<tg-button type="callback_data"${style ? ` style="${style}"` : ''} data="${attr(data)}">${label}</tg-button>`;
+
+const row = (label: string, value: string) => `<tr><td>${label}</td><td align="right">${value}</td></tr>`;
+
+/** One station card: heading, address, facts table, navigation button. */
 export function formatStation(s: NearbyStation, n: number, now = Date.now()): string {
-  const lines = [`<b>${n}. ${stationTitle(s)}</b>`];
+  const parts = [`<h3>${n} · ${stationTitle(s)}</h3>`];
   const where = [s.address, s.city].filter(Boolean).join(', ');
-  if (where) lines.push(escapeHtml(where));
-  const facts = [`📏 ${formatDistance(s.distanceM)}`];
-  if (s.maxPowerKw) facts.push(`⚡ ${decimal(s.maxPowerKw)} kW`);
-  if (s.operator && s.operator !== s.name) facts.push(escapeHtml(s.operator));
-  lines.push(facts.join(' · '));
+  if (where) parts.push(`<p>📍 ${escapeHtml(where)}</p>`);
+  const rows = [row('📏 Distanza', `<b>${formatDistance(s.distanceM)}</b>`)];
+  if (s.maxPowerKw) rows.push(row('⚡ Potenza max', `<b>${decimal(s.maxPowerKw)} kW</b>`));
   const plugs = formatConnectors(s.connectors);
-  if (plugs) lines.push(`🔌 ${plugs}`);
-  lines.push(formatStatus(s.last, now));
-  return lines.join('\n');
+  if (plugs) rows.push(row('🔌 Prese', plugs));
+  if (s.operator && s.operator !== s.name) rows.push(row('🏢 Gestore', escapeHtml(s.operator)));
+  rows.push(row('📡 Stato', formatStatus(s.last, now)));
+  parts.push(`<table compact striped>${rows.join('')}</table>`);
+  parts.push(`<tg-button-row align="left">${button('🧭 Naviga', `nav:${s.id}`, 'primary')}</tg-button-row>`);
+  return parts.join('\n');
 }
 
 export function filtersSummary(f: Filters): string | null {
@@ -116,10 +138,33 @@ export function filtersSummary(f: Filters): string | null {
   return parts.length ? parts.join(', ') : null;
 }
 
-export function formatNearby(stations: NearbyStation[], offset: number, filters: Filters, now = Date.now()): string {
+export function formatNearby(
+  stations: NearbyStation[],
+  offset: number,
+  filters: Filters,
+  more: string | null,
+  now = Date.now(),
+): string {
   const summary = filtersSummary(filters);
-  const head = offset === 0 ? '📍 <b>Colonnine vicine</b>' : `📍 <b>Altre colonnine</b> (${offset + 1}–${offset + stations.length})`;
-  return [head + (summary ? `\n⚙️ Filtri: ${summary}` : ''), ...stations.map((s, i) => formatStation(s, offset + i + 1, now))].join('\n\n');
+  const parts = [offset === 0 ? '<h2>📍 Colonnine vicine</h2>' : `<h2>📍 Altre colonnine (${offset + 1}–${offset + stations.length})</h2>`];
+  if (summary) parts.push(`<p><i>⚙️ Filtri: ${summary}</i></p>`);
+  for (const [i, s] of stations.entries()) parts.push('<hr/>', formatStation(s, offset + i + 1, now));
+  if (more) parts.push('<hr/>', `<tg-button-row align="center">${button('➕ Altre 5', more)}</tg-button-row>`);
+  parts.push(`<footer>${DATA_CREDITS}</footer>`);
+  return parts.join('\n');
+}
+
+/** Station card for navigation: map and one button per app. */
+export function formatNavigation(s: Pick<NearbyStation, 'name' | 'operator' | 'address' | 'city' | 'lat' | 'lon'>): string {
+  const links = navigationLinks(s.lat, s.lon);
+  const where = [s.address, s.city].filter(Boolean).join(', ');
+  const url = (label: string, href: string) => `<tg-button type="url" url="${attr(href)}">${label}</tg-button>`;
+  return [
+    `<h3>🧭 ${stationTitle(s)}</h3>`,
+    `<figure><tg-map lat="${s.lat}" long="${s.lon}" zoom="16"/>${where ? `<figcaption>${escapeHtml(where)}</figcaption>` : ''}</figure>`,
+    '<p>Con quale app vuoi navigare?</p>',
+    `<tg-button-row align="center">${url('Apple Maps', links.apple)}${url('Google Maps', links.google)}${url('Waze', links.waze)}</tg-button-row>`,
+  ].join('\n');
 }
 
 export function noResults(offset: number, radiusKm: number, filters: Filters): string {
