@@ -1,0 +1,11 @@
+{
+  "name": "@caricaqui/sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled --persist-to ../.wrangler/state --env-file ../.dev.vars",
+    "types": "wrangler types",
+    "deploy": "wrangler deploy --x-provision"
+  }
+}

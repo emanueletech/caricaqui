@@ -1,0 +1,24 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "caricaqui-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Parsing the whole of Italy needs more than the default 30 s of CPU (Workers Paid plan).
+  "limits": { "cpu_ms": 300000 },
+  // Every night at 02:17 UTC.
+  "triggers": { "crons": ["17 2 * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "caricaqui",
+      "migrations_dir": "../db/migrations"
+    }
+  ],
+  "vars": {
+    "OSM_REGIONS_PER_RUN": "5",
+    "OVERPASS_URLS": "https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+  }
+}
