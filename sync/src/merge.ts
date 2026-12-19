@@ -1,19 +1,13 @@
 // Deduplication between Open Charge Map and OpenStreetMap (SPEC §4):
 // same station if closer than 30 m and same operator (or operator missing on one side).
 import type { Connector, MergedStation, SourceStation } from './types.ts';
+import { haversineM } from '../../shared/geo.ts';
 import { normalizeConnectors } from './util.ts';
+
+export { haversineM };
 
 export const DUPLICATE_DISTANCE_M = 30;
 const CELL_DEG = 0.001; // ~111 m of latitude, larger than the match distance
-
-export function haversineM(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6_371_000;
-  const toRad = Math.PI / 180;
-  const dLat = (lat2 - lat1) * toRad;
-  const dLon = (lon2 - lon1) * toRad;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
 
 const LEGAL_SUFFIXES = new Set(['spa', 'srl', 'srls', 'scarl', 'sa', 'ag', 'gmbh', 'inc', 'ltd', 'bv', 'nv', 'co']);
 

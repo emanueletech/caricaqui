@@ -7,13 +7,17 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p sync/tsconfig.json",
+    "typecheck": "npm run bot:types && tsc -p sync/tsconfig.json && tsc -p bot/tsconfig.json && tsc -p bot/test/tsconfig.json",
     "db:migrate:local": "wrangler d1 migrations apply caricaqui --local --config db/wrangler.jsonc --persist-to .wrangler/state",
     "db:schema": "node scripts/dump-schema.mjs",
     "sync:local": "node sync/src/cli.ts --local",
-    "sync:remote": "node sync/src/cli.ts --remote"
+    "sync:remote": "node sync/src/cli.ts --remote",
+    "bot:types": "wrangler types --config bot/wrangler.jsonc bot/worker-configuration.d.ts",
+    "bot:dev": "wrangler dev --config bot/wrangler.jsonc --persist-to .wrangler/state",
+    "bot:poll": "node bot/scripts/poll.ts"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^24.19.5",
     "typescript": "^5.9.0",
     "vitest": "^5.1.2",
@@ -21,5 +25,8 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "dependencies": {
+    "grammy": "^1.48.0"
   }
 }

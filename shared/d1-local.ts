@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import type { Db, SqlValue, Stmt } from './types.ts';
+import type { Db, SqlValue, Stmt } from './db.ts';
 
 const LOCAL_D1_DIR = '.wrangler/state/v3/d1/miniflare-D1DatabaseObject';
 
@@ -36,7 +36,7 @@ export class LocalDb implements Db {
   /** In-memory database with every migration applied. */
   static memory(): LocalDb {
     const db = new LocalDb(':memory:');
-    const dir = join(import.meta.dirname, '../../db/migrations');
+    const dir = join(import.meta.dirname, '../db/migrations');
     for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) db.raw.exec(readFileSync(join(dir, f), 'utf8'));
     return db;
   }

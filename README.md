@@ -9,10 +9,11 @@ Built on Cloudflare Workers + D1 (free plan). Created by [Emanuele Tech](https:/
 
 | Folder     | What                                                                 |
 |------------|----------------------------------------------------------------------|
-| `bot/`     | Telegram bot Worker and Mini App API (phase 2)                        |
+| `bot/`     | Telegram bot Worker (grammY, webhook)                                 |
 | `miniapp/` | Mini App: map with clustered markers (phase 3)                        |
 | `sync/`    | Nightly import of Open Charge Map + OpenStreetMap, run by GitHub Actions |
 | `db/`      | D1 migrations (`db/migrations`) and the generated `db/schema.sql`     |
+| `shared/`  | Code shared by the sync and the bot (geo, stations, filters, status)  |
 
 Everything runs on the Cloudflare **free** plan. The sync does not run as a Worker (the free plan
 allows 10 ms of CPU per invocation): a GitHub Actions workflow (`.github/workflows/sync.yml`) runs
@@ -58,6 +59,8 @@ Requirements: Node 24, a `.dev.vars` file in the repository root (never committe
 ```
 BOT_TOKEN=...
 OCM_API_KEY=...
+USER_HASH_SALT=...   # random, e.g. openssl rand -hex 32
+WEBHOOK_SECRET=...   # random, e.g. openssl rand -base64 32
 ```
 
 ```sh
@@ -72,9 +75,28 @@ Quick run on one region without Open Charge Map:
 `SYNC_SOURCES=osm SYNC_OSM_REGIONS=IT-23 npm run sync:local`.
 With a subset of sources or regions nothing is ever soft-deleted.
 
+## Bot (`bot/`)
+
+Buttons only: a fixed keyboard (`📍 Colonnine vicine` with `request_location`, `🗺️ Mappa`,
+`⚙️ Filtri`, `ℹ️ Aiuto`), no commands in the menu, `/start` shows the welcome. The nearest stations
+come from a bounding box on the lat/lon index (sorted by D1), then distance and filters in the Worker.
+The location is never stored; users are known only by a salted hash of their Telegram id.
+
+Local run against the real bot, without a tunnel (needs `BOT_TOKEN`, `USER_HASH_SALT` and
+`WEBHOOK_SECRET` in `.dev.vars`, linked as `bot/.dev.vars`):
+
+```sh
+npm run bot:dev    # Worker on http://localhost:8787
+npm run bot:poll   # long polling, forwards updates to the local Worker
+```
+
+Production: `npx wrangler deploy --config bot/wrangler.jsonc`, the secrets with
+`npx wrangler secret put <NAME> --config bot/wrangler.jsonc`, then
+`node bot/scripts/setup.ts https://<worker host>/webhook` (sets the webhook, empty command menu).
+
 ## Data and attribution
 
-- [Open Charge Map](https://openchargemap.org): license set by each data provider (OCM contributors: CC BY-SA 4.0).
+- [Open Charge Map](https://openchargemap.org): license set by each data provider (user-contributed data: CC BY 4.0); the provider attribution must be visible to end users.
 - © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
 
 ## License

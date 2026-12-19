@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LocalDb } from '../src/d1-local.ts';
+import { LocalDb } from '../../shared/d1-local.ts';
 import { applyToDb } from '../src/db.ts';
 import type { MergedStation } from '../src/types.ts';
 

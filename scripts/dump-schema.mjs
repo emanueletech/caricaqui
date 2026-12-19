@@ -1,7 +1,7 @@
 // Writes db/schema.sql from the local D1 database (run `npm run db:migrate:local` first).
 import { writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { localD1Path } from '../sync/src/d1-local.ts';
+import { localD1Path } from '../shared/d1-local.ts';
 
 const db = new DatabaseSync(localD1Path(), { readOnly: true });
 const rows = db

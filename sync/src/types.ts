@@ -1,11 +1,7 @@
-export type ConnectorType = 'type2' | 'ccs' | 'chademo' | 'other';
-export type Access = 'public' | 'membership';
+import type { Access, Connector } from '../../shared/stations.ts';
 
-export interface Connector {
-  type: ConnectorType;
-  powerKw: number | null;
-  quantity: number;
-}
+export type { Access, Connector, ConnectorType } from '../../shared/stations.ts';
+export type { Db, SqlValue, Stmt } from '../../shared/db.ts';
 
 /** A station as read from one source, already normalized. */
 export interface SourceStation {
@@ -38,21 +34,6 @@ export interface MergedStation {
   ocmId: number | null;
   osmId: string | null;
   connectors: Connector[];
-}
-
-/** Value bound to a SQL parameter. */
-export type SqlValue = string | number | null;
-
-/** The subset of the D1 client API the sync uses, implemented for local SQLite and the D1 REST API. */
-export interface Stmt {
-  bind(...values: SqlValue[]): Stmt;
-}
-
-export interface Db {
-  prepare(sql: string): Stmt;
-  all<T>(stmt: Stmt): Promise<T[]>;
-  /** Runs the statements in one transaction. */
-  batch(stmts: Stmt[]): Promise<void>;
 }
 
 export interface SyncConfig {

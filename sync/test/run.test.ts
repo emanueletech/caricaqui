@@ -1,6 +1,6 @@
 // Whole sync run with Open Charge Map and Overpass mocked.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LocalDb } from '../src/d1-local.ts';
+import { LocalDb } from '../../shared/d1-local.ts';
 import { runSync } from '../src/index.ts';
 import { REGIONS } from '../src/osm.ts';
 

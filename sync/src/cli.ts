@@ -7,7 +7,7 @@
 // Optional environment: OCM_API_KEY, SYNC_SOURCES, SYNC_OSM_REGIONS, OSM_REGIONS_PER_RUN,
 // OVERPASS_URLS, SYNC_WRITE_BUDGET (comma-separated lists).
 import { existsSync } from 'node:fs';
-import { LocalDb, localD1Path } from './d1-local.ts';
+import { LocalDb, localD1Path } from '../../shared/d1-local.ts';
 import { RestDb } from './d1-rest.ts';
 import { runSync } from './index.ts';
 import type { Db } from './types.ts';
