@@ -1,15 +1,18 @@
 // Sets the bot's profile on Telegram: photo, description and short description.
 // It changes the bot's settings: run only when one of them changes.
-//   node bot/scripts/profile.ts [brand/mascot.png]
+//   node bot/scripts/profile.ts [brand/mascot.png]   (the photo is sent only when given)
 import { readFileSync } from 'node:fs';
 
 // Shown in the empty chat, before /start (max 512 characters).
 const DESCRIPTION = `⚡ Carica Qui ti aiuta a trovare le colonnine di ricarica per auto elettriche in Italia, con lo stato segnalato da chi le usa.
 
-📍 Condividi la posizione e scorri le colonnine più vicine
-🧭 Avvia la navigazione con Apple Maps, Google Maps o Waze
+📍 Le colonnine più vicine appena apri l'app
+🗺️ La mappa di tutta Italia, colorata per stato
+🧭 Navigazione con Apple Maps, Google Maps o Waze
 ⚠️ Segnala se una colonnina funziona, è guasta o è occupata
-⚙️ Filtra per potenza e tipo di presa
+⚙️ Filtri per potenza, presa e solo funzionanti
+
+Tocca Avvia, poi Apri.
 
 Creato da Emanuele Tech`;
 // Shown in the bot's profile and when the bot is shared (max 120 characters).
@@ -27,9 +30,11 @@ async function call(method: string, body: FormData | Record<string, unknown>) {
   if (!data.ok) process.exit(1);
 }
 
-const form = new FormData();
-form.append('photo', JSON.stringify({ type: 'static', photo: 'attach://photo_file' }));
-form.append('photo_file', new Blob([readFileSync(process.argv[2] ?? 'brand/mascot.png')], { type: 'image/png' }), 'photo.png');
-await call('setMyProfilePhoto', form);
+if (process.argv[2]) {
+  const form = new FormData();
+  form.append('photo', JSON.stringify({ type: 'static', photo: 'attach://photo_file' }));
+  form.append('photo_file', new Blob([readFileSync(process.argv[2])], { type: 'image/png' }), 'photo.png');
+  await call('setMyProfilePhoto', form);
+}
 await call('setMyDescription', { description: DESCRIPTION });
 await call('setMyShortDescription', { short_description: SHORT_DESCRIPTION });
