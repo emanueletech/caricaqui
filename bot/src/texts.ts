@@ -46,6 +46,8 @@ export const HELP = `<h2>ℹ️ Come funziona</h2>
 </table>
 <h4>📡 Stato delle colonnine</h4>
 <p>✅ Funziona · ❌ Guasta · ⏳ Mai attivata · 🚗 Occupata · ❔ Nessuna segnalazione negli ultimi 30 giorni</p>
+<h4>➕ Manca una colonnina?</h4>
+<p>Aggiungila su <a href="https://map.openchargemap.io">Open Charge Map</a>: con l'aggiornamento della notte compare anche qui.</p>
 <blockquote>🔒 La posizione serve solo per la ricerca e non viene salvata.</blockquote>
 <footer>${DATA_CREDITS}</footer>
 <footer>${CREDITS}</footer>`;
