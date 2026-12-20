@@ -1,5 +1,6 @@
 // Sync: Open Charge Map + OpenStreetMap -> D1.
 import { applyToDb } from './db.ts';
+import { writeMapSnapshot } from './snapshot.ts';
 import { mergeSources } from './merge.ts';
 import { fetchOcm } from './ocm.ts';
 import { DEFAULT_OVERPASS_URLS, fetchOsmRegion, REGIONS } from './osm.ts';
@@ -106,6 +107,7 @@ export async function runSync(db: Db, config: SyncConfig): Promise<SyncResult> {
     const applied = await applyToDb(db, merged.stations, { now, removeMissing: complete, writeBudget: config.writeBudget });
     Object.assign(stats, applied);
     if (applied.deferred > 0) status = 'partial';
+    stats.mapSnapshot = await writeMapSnapshot(db, now);
     return { status, stats };
   } catch (err) {
     status = 'error';

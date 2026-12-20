@@ -19,6 +19,7 @@
 
 - Condividi la posizione e scorri le colonnine più vicine, una alla volta
 - Distanza, potenza massima, prese, gestore e ultimo stato segnalato
+- Mappa di tutta Italia nella Mini App, con le colonnine colorate in base allo stato
 - Navigazione con Apple Maps, Google Maps o Waze in un tocco
 - Segnala se una colonnina funziona, è guasta, non è mai stata attivata o è occupata da chi non ricarica
 - Filtri per potenza (AC, DC, HPC), presa (Type 2, CCS, CHAdeMO) e solo colonnine funzionanti
@@ -30,6 +31,7 @@
 |---|---|---|
 | Start | Apri [@CaricaQuiBot](https://t.me/CaricaQuiBot) e tocca Avvia | Open [@CaricaQuiBot](https://t.me/CaricaQuiBot) and tap Start |
 | Nearby | Tocca `📍 Colonnine vicine`, condividi la posizione e scorri con ◀️ ▶️ | Tap `📍 Colonnine vicine`, share your location and move with ◀️ ▶️ |
+| Map | Tocca `🗺️ Mappa`: tocca un punto per dettagli, navigazione e segnalazione | Tap `🗺️ Mappa`: tap a point for details, directions and reports |
 | Report | Sotto la colonnina tocca `⚠️ Segnala` e scegli lo stato | Under the station tap `⚠️ Segnala` and pick its status |
 | Filters | `⚙️ Filtri`: tocca per attivare, poi `✅ Fatto` | `⚙️ Filtri`: tap to toggle, then `✅ Fatto` |
 
@@ -41,11 +43,12 @@ Privacy: the location is used for the search only and never stored; people are k
 
 | Folder | What |
 |---|---|
-| `bot/` | Telegram bot Worker (grammY, webhook, rich messages) |
-| `miniapp/` | Mini App: map with clustered markers (in progress) |
+| `bot/` | Telegram bot Worker (grammY, webhook, rich messages), Mini App API and files |
+| `miniapp/` | Mini App (Vite, Leaflet, protomaps-leaflet, supercluster) |
+| `tiles/` | Map of Italy: Protomaps extract split into parts, served by an assets-only Worker |
 | `sync/` | Nightly import of Open Charge Map + OpenStreetMap, run by GitHub Actions |
 | `db/` | D1 migrations (`db/migrations`) and the generated `db/schema.sql` |
-| `shared/` | Code shared by the sync and the bot (geo, stations, filters, status) |
+| `shared/` | Code shared by the sync, the bot and the Mini App (geo, stations, filters, status) |
 | `brand/` | Mascot and banner (SVG sources and PNG) |
 
 Everything runs on the Cloudflare **free** plan. The sync does not run as a Worker (the free plan
@@ -66,6 +69,7 @@ Each run:
    missing on one side). The more complete record wins; both source ids are kept.
 4. Writes to D1 only what changed. Station ids never change, so reports survive the sync.
    Stations no source lists anymore are soft-deleted (`removed_at`), never more than 20% in one run.
+5. Writes the compact station list of the Mini App map (`snapshots`, a few rows of ~90 KB).
 
 The merge waits until every region has an OSM snapshot; each run is logged in `sync_runs`.
 
@@ -128,10 +132,33 @@ Production: `npx wrangler deploy --config bot/wrangler.jsonc`, the secrets with
 `node bot/scripts/setup.ts https://<worker host>/webhook` (sets the webhook, empty command menu).
 The profile photo and descriptions are set with `node bot/scripts/profile.ts`.
 
+## Mini App
+
+The map opens from `🗺️ Mappa` and from the menu button. Every API call (`/api/*` on the bot
+Worker) carries Telegram's signed `initData`, checked with HMAC before anything else. The station
+list comes from the nightly snapshot; statuses, details and reports are live.
+
+**Map tiles.** The basemap is a [Protomaps](https://protomaps.com) extract of Italy (zoom 0–14,
+about 2.3 GB) built by the **Map tiles** workflow (`.github/workflows/tiles.yml`, run by hand)
+and split into 256 KiB parts by `tiles/split.ts`: Cloudflare static assets are free and unlimited
+but do not answer range requests, so the Mini App fetches whole parts (cached for a year) and slices
+them (`miniapp/src/tiles.ts`). No tile server, no R2, no third-party tile service.
+
+```sh
+npm run tiles:download   # latest workflow artifact into tiles/out
+npm run bot:dev          # API on http://localhost:8787
+npm run miniapp:dev      # Mini App on http://localhost:5173, map parts read from tiles/out
+```
+
+Production: `npm run tiles:deploy` (assets-only Worker `caricaqui-tiles`), then
+`npm run bot:deploy` (builds the Mini App and deploys the bot Worker with it), then
+`node bot/scripts/setup.ts https://<worker host>/webhook https://<worker host>/` to set the menu button.
+
 ## Dati / Data
 
 - [Open Charge Map](https://openchargemap.org): license set by each data provider (user-contributed data: CC BY 4.0); the provider attribution must be visible to end users.
-- © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL.
+- © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL (stations and basemap).
+- Basemap: [Protomaps](https://protomaps.com), built from OpenStreetMap data.
 
 The data is not covered by this project's license. / I dati non sono coperti dalla licenza del progetto.
 

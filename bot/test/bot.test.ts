@@ -75,6 +75,17 @@ describe('bot', () => {
     const kb = mainKeyboard('https://example.org/app');
     expect(kb.keyboard[1][0]).toEqual({ text: '🗺️ Mappa', web_app: { url: 'https://example.org/app' } });
   });
+  it('answers the old text map button with the Mini App', async () => {
+    const b = createBot({ token: 'x', db, userHashSalt: 'salt', botInfo: BOT_INFO as never, miniAppUrl: 'https://example.org/app' });
+    b.api.config.use(async (_prev, method, payload) => {
+      calls.push({ method, payload: payload as Record<string, unknown> });
+      return { ok: true, result: true } as never;
+    });
+    await b.handleUpdate(message({ text: '🗺️ Mappa' }));
+    expect(calls.map((c) => c.method)).toEqual(['sendMessage', 'sendMessage']);
+    expect((calls[0].payload.reply_markup as { keyboard: unknown[][] }).keyboard[1][0]).toEqual({ text: '🗺️ Mappa', web_app: { url: 'https://example.org/app' } });
+    expect(calls[1].payload.reply_markup).toEqual({ inline_keyboard: [[{ text: '🗺️ Apri la mappa', web_app: { url: 'https://example.org/app' } }]] });
+  });
 
   it('points free text to the buttons and ignores groups', async () => {
     await bot().handleUpdate(message({ text: 'ciao' }));

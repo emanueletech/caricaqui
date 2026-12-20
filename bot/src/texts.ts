@@ -23,6 +23,7 @@ export const WELCOME = `<h2>⚡ Benvenuto in Carica Qui!</h2>
 <p>Trovo le colonnine di ricarica vicino a te, con lo stato segnalato da chi le usa.</p>
 <ul>
 <li>📍 <b>Colonnine vicine</b>: condividi la posizione e scorri le colonnine più vicine</li>
+<li>🗺️ <b>Mappa</b>: tutte le colonnine d'Italia, con lo stato e le segnalazioni</li>
 <li>⚙️ <b>Filtri</b>: potenza e tipo di presa</li>
 <li>ℹ️ <b>Aiuto</b>: come funziona</li>
 </ul>
@@ -31,6 +32,8 @@ export const WELCOME = `<h2>⚡ Benvenuto in Carica Qui!</h2>
 export const HELP = `<h2>ℹ️ Come funziona</h2>
 <h4>📍 Colonnine vicine</h4>
 <p>Tocca il tasto e condividi la posizione: ricevi la colonnina più vicina che rispetta i tuoi filtri, con distanza, potenza, prese e ultimo stato segnalato. Con ◀️ ▶️ passi alle altre, in ordine di distanza.</p>
+<h4>🗺️ Mappa</h4>
+<p>Le colonnine di tutta Italia: tocca un punto per vedere i dettagli, navigare o segnalare. Il colore indica l'ultimo stato: verde funziona, rosso guasta o mai attivata, giallo occupata, grigio nessuna segnalazione.</p>
 <h4>🧭 Naviga</h4>
 <p>Apri il percorso in Apple Maps, Google Maps o Waze.</p>
 <h4>⚠️ Segnala</h4>
@@ -48,6 +51,9 @@ export const HELP = `<h2>ℹ️ Come funziona</h2>
 <footer>${CREDITS}</footer>`;
 
 export const USE_BUTTONS = 'Usa i tasti qui sotto 👇';
+export const MAP_OPEN = '🗺️ Ho aggiornato i tasti: ora 🗺️ Mappa apre direttamente la mappa.';
+export const MAP_OPEN_HINT = 'Oppure aprila da qui 👇';
+export const MAP_OPEN_BUTTON = '🗺️ Apri la mappa';
 export const MAP_SOON = '🗺️ La mappa arriva presto. Intanto usa 📍 <b>Colonnine vicine</b>.';
 export const FILTERS_INTRO = '⚙️ <b>Filtri</b>\nTocca per attivare o disattivare, poi premi <b>Fatto</b>. Valgono per le ricerche e per la mappa.';
 export const FILTERS_DONE_BUTTON = '✅ Fatto';
@@ -64,7 +70,7 @@ export const POWER_LABELS = { ac: 'AC ≤22 kW', dc: 'DC >22 kW', hpc: 'HPC ≥1
 export const CONNECTOR_LABELS = { type2: 'Type 2', ccs: 'CCS', chademo: 'CHAdeMO', other: 'Altra presa' } as const;
 export const ONLY_WORKING_LABEL = 'Solo funzionanti';
 
-const STATUS: Record<LastReport['type'], string> = {
+export const STATUS: Record<LastReport['type'], string> = {
   working: '✅ Funziona',
   broken: '❌ Guasta',
   never_activated: '⏳ Mai attivata',
@@ -121,7 +127,7 @@ export function formatPlugTypes(list: Connector[]): string | null {
 }
 
 /** OCM often uses the street as the station name: then the operator is a better title. */
-function cardTitle(s: NearbyStation): { title: string; showOperator: boolean } {
+export function cardTitle(s: Pick<NearbyStation, 'name' | 'address' | 'operator'>): { title: string; showOperator: boolean } {
   const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
   const nameIsAddress = !!s.name && !!s.address && norm(s.address).startsWith(norm(s.name));
   const title = (nameIsAddress ? (s.operator ?? s.name) : (s.name ?? s.operator)) ?? 'Colonnina di ricarica';

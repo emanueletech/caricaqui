@@ -10,5 +10,5 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true
   },
-  "include": ["src", "../shared/db.ts", "../shared/geo.ts", "../shared/stations.ts"]
+  "include": ["src", "../shared/db.ts", "../shared/geo.ts", "../shared/stations.ts", "../shared/map.ts"]
 }

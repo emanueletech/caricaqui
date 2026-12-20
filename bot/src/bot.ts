@@ -5,7 +5,7 @@ import type { ConnectorFilter, Filters, PowerClass } from '../../shared/stations
 import { findNearby, getStation } from './nearby.ts';
 import {
   BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, FILTERS_INTRO, filtersSaved, formatNavigation, formatReportMenu, formatStationCard,
-  HELP, MAP_SOON, noResults, ONLY_WORKING_LABEL, POWER_LABELS, REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON,
+  HELP, MAP_OPEN, MAP_OPEN_BUTTON, MAP_OPEN_HINT, MAP_SOON, noResults, ONLY_WORKING_LABEL, POWER_LABELS, REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON,
   STATION_GONE, USE_BUTTONS, WELCOME,
 } from './texts.ts';
 import { addReport, REPORT_CODES } from './reports.ts';
@@ -83,7 +83,12 @@ export function createBot(config: BotConfig): Bot {
 
   bot.command('start', (ctx) => ctx.replyWithRichMessage({ html: WELCOME }, { reply_markup: keyboard }));
   bot.hears(BUTTONS.help, (ctx) => ctx.replyWithRichMessage({ html: HELP }, { reply_markup: keyboard }));
-  bot.hears(BUTTONS.map, (ctx) => ctx.reply(MAP_SOON, { ...html, reply_markup: keyboard }));
+  // Text button of keyboards sent before the Mini App existed: open the map and refresh the keyboard.
+  bot.hears(BUTTONS.map, async (ctx) => {
+    if (!config.miniAppUrl) return ctx.reply(MAP_SOON, { ...html, reply_markup: keyboard });
+    await ctx.reply(MAP_OPEN, { reply_markup: keyboard });
+    await ctx.reply(MAP_OPEN_HINT, { reply_markup: new InlineKeyboard().webApp(MAP_OPEN_BUTTON, config.miniAppUrl) });
+  });
   bot.hears(BUTTONS.filters, async (ctx) => {
     const filters = await loadFilters(db, await hashOf(ctx));
     await ctx.reply(FILTERS_INTRO, { ...html, reply_markup: filtersKeyboard(filters) });

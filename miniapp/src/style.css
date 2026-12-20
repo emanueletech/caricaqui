@@ -1,0 +1,253 @@
+/* Colours follow the Telegram theme (CSS variables set by telegram-web-app.js). */
+:root {
+  --bg: var(--tg-theme-bg-color, #fff);
+  --text: var(--tg-theme-text-color, #111);
+  --hint: var(--tg-theme-hint-color, #8a94a0);
+  --accent: var(--tg-theme-button-color, #2481cc);
+  --accent-text: var(--tg-theme-button-text-color, #fff);
+  --surface: var(--tg-theme-secondary-bg-color, #f1f3f5);
+  --top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+  --bottom: var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --footer: 26px;
+  color-scheme: light dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.4 -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+}
+
+#map {
+  position: fixed;
+  inset: 0 0 calc(var(--footer) + var(--bottom)) 0;
+  background: var(--surface);
+}
+
+#top {
+  position: fixed;
+  top: var(--top);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 8px 0 0;
+  pointer-events: none;
+}
+
+#chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 0 10px 4px;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+#chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.chip.on {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+#count {
+  display: inline-block;
+  margin: 4px 10px 0;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--hint);
+  font-size: 12px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.15);
+}
+
+#locate {
+  position: fixed;
+  right: 12px;
+  bottom: calc(var(--footer) + var(--bottom) + 34px);
+  z-index: 1000;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  font-size: 20px;
+}
+#locate:disabled {
+  opacity: 0.5;
+}
+
+#credits {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1001;
+  height: calc(var(--footer) + var(--bottom));
+  padding: 4px 10px var(--bottom);
+  background: var(--bg);
+  color: var(--hint);
+  font-size: 12px;
+  text-align: center;
+}
+
+.leaflet-container .leaflet-control-attribution {
+  font-size: 10px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  color: var(--hint);
+}
+
+.cluster {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 85%, transparent);
+  border: 3px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background-clip: padding-box;
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+#sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1002;
+  max-height: 75%;
+  overflow-y: auto;
+  padding: 16px 16px calc(16px + var(--bottom));
+  border-radius: 16px 16px 0 0;
+  background: var(--bg);
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 0.2);
+  transform: translateY(105%);
+  visibility: hidden;
+  transition:
+    transform 0.2s ease-out,
+    visibility 0.2s;
+}
+#sheet.open {
+  transform: none;
+  visibility: visible;
+}
+
+#sheet-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--hint);
+}
+
+#sheet h2 {
+  margin: 0 40px 4px 0;
+  font-size: 19px;
+}
+#sheet h3 {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  color: var(--hint);
+}
+#sheet p {
+  margin: 4px 0;
+}
+.muted {
+  color: var(--hint);
+}
+
+.status {
+  display: inline-block;
+  margin-top: 8px !important;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+}
+.status.working {
+  color: #16a34a;
+}
+.status.broken,
+.status.never_activated {
+  color: #dc2626;
+}
+.status.occupied {
+  color: #d97706;
+}
+
+.history {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--hint);
+  font-size: 14px;
+}
+
+.actions,
+.more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.more:empty {
+  display: none;
+}
+.more .question {
+  grid-column: 1 / -1;
+  margin: 0 !important;
+  font-weight: 600;
+}
+
+.actions button,
+.more button {
+  padding: 11px 8px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-weight: 600;
+}
+button.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+button.success {
+  background: #16a34a;
+  color: #fff;
+}
+button.danger {
+  background: #dc2626;
+  color: #fff;
+}

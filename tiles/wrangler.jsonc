@@ -1,0 +1,8 @@
+// Assets-only Worker serving the map parts (tiles/split.ts): static asset requests are free and
+// do not count against the Workers request limit. Deploy: npm run tiles:deploy
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "caricaqui-tiles",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./out" }
+}

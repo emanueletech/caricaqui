@@ -1,5 +1,6 @@
-// Telegram webhook Worker.
+// Telegram webhook, Mini App API and Mini App files (static assets, served before the Worker runs).
 import { webhookCallback } from 'grammy';
+import { handleApi } from './api.ts';
 import { createBot } from './bot.ts';
 import { bindingDb } from './d1-binding.ts';
 
@@ -16,6 +17,9 @@ let handler: ((req: Request) => Promise<Response>) | undefined;
 export default {
   async fetch(req, env): Promise<Response> {
     const url = new URL(req.url);
+    if (url.pathname.startsWith('/api/')) {
+      return handleApi(req, { db: bindingDb(env.DB), botToken: env.BOT_TOKEN, userHashSalt: env.USER_HASH_SALT });
+    }
     if (req.method !== 'POST' || url.pathname !== '/webhook') return new Response('Not found', { status: 404 });
     // One bot per isolate: getMe is called once, not on every update.
     handler ??= webhookCallback(

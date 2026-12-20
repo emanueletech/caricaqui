@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <title>Carica Qui</title>
+    <link rel="icon" href="/favicon.png" />
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  </head>
+  <body>
+    <div id="map"></div>
+    <header id="top">
+      <div id="chips"></div>
+      <div id="count">Carico le colonnine…</div>
+    </header>
+    <button id="locate" aria-label="Centra su di me">📍</button>
+    <section id="sheet" aria-live="polite">
+      <button id="sheet-close" aria-label="Chiudi">✕</button>
+      <div id="sheet-body"></div>
+    </section>
+    <!-- Required by the license (NOTICE): keep visible, with both links. -->
+    <footer id="credits">
+      Creato da <b>Emanuele Tech</b> · <a href="https://www.instagram.com/emanuele_tech">Instagram</a> ·
+      <a href="https://github.com/emanueletech">GitHub</a>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

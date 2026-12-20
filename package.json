@@ -7,19 +7,27 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "npm run bot:types && tsc -p sync/tsconfig.json && tsc -p bot/tsconfig.json && tsc -p bot/test/tsconfig.json",
+    "typecheck": "npm run bot:types && tsc -p sync/tsconfig.json && tsc -p bot/tsconfig.json && tsc -p bot/test/tsconfig.json && tsc -p miniapp/tsconfig.json",
     "db:migrate:local": "wrangler d1 migrations apply caricaqui --local --config db/wrangler.jsonc --persist-to .wrangler/state",
     "db:schema": "node scripts/dump-schema.mjs",
     "sync:local": "node sync/src/cli.ts --local",
     "sync:remote": "node sync/src/cli.ts --remote",
     "bot:types": "wrangler types --config bot/wrangler.jsonc bot/worker-configuration.d.ts",
     "bot:dev": "wrangler dev --config bot/wrangler.jsonc --persist-to .wrangler/state",
-    "bot:poll": "node bot/scripts/poll.ts"
+    "bot:poll": "node bot/scripts/poll.ts",
+    "miniapp:dev": "vite --config miniapp/vite.config.ts",
+    "miniapp:build": "vite build --config miniapp/vite.config.ts",
+    "bot:deploy": "npm run miniapp:build && wrangler deploy --config bot/wrangler.jsonc",
+    "tiles:download": "gh run download -R emanueletech/caricaqui -n tiles -D tiles/out",
+    "tiles:deploy": "wrangler deploy --config tiles/wrangler.jsonc"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^24.19.5",
+    "@types/supercluster": "^7.1.3",
     "typescript": "^5.9.0",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
     "wrangler": "^4.176.0"
   },
@@ -27,6 +35,10 @@
     "node": ">=24"
   },
   "dependencies": {
-    "grammy": "^1.48.0"
+    "grammy": "^1.48.0",
+    "leaflet": "^1.9.4",
+    "pmtiles": "^3.2.1",
+    "protomaps-leaflet": "^5.1.0",
+    "supercluster": "^9.1.0"
   }
 }
