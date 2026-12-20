@@ -15,9 +15,24 @@ export interface WebApp {
   sendData(data: string): void;
   showAlert(message: string): void;
   openInvoice?(url: string, cb?: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void): void;
-  onEvent(event: 'themeChanged', cb: () => void): void;
+  onEvent(event: 'themeChanged' | 'deviceOrientationChanged' | 'fullscreenChanged' | 'fullscreenFailed', cb: () => void): void;
+  platform: string;
+  isFullscreen?: boolean;
+  requestFullscreen?(): void;
+  /** Bot API 8.0; angles in radians. */
+  DeviceOrientation?: {
+    alpha: number;
+    beta: number;
+    gamma: number;
+    start(params: { refresh_rate?: number; need_absolute?: boolean }, cb?: (started: boolean) => void): void;
+    stop(cb?: (stopped: boolean) => void): void;
+  };
   BackButton: { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void };
-  HapticFeedback?: { notificationOccurred(type: 'success' | 'error' | 'warning'): void; selectionChanged(): void };
+  HapticFeedback?: {
+    notificationOccurred(type: 'success' | 'error' | 'warning'): void;
+    selectionChanged(): void;
+    impactOccurred?(style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'): void;
+  };
   LocationManager?: {
     isInited: boolean;
     isLocationAvailable: boolean;

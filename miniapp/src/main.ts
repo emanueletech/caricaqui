@@ -38,6 +38,9 @@ const el = (tag: string, cls?: string, text?: string) => {
 tg.ready();
 tg.expand();
 tg.disableVerticalSwipes?.(); // otherwise dragging the map down closes the Mini App
+// Fullscreen on phones (Bot API 8.0): the app reaches the edges, Telegram's buttons float over it
+// and the safe-area variables keep the content clear of them.
+if (['ios', 'android'].includes(tg.platform) && tg.isVersionAtLeast('8.0')) tg.requestFullscreen?.();
 
 // Links open outside the Mini App.
 document.addEventListener('click', (e) => {

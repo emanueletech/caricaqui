@@ -287,7 +287,7 @@ async function payTip(stars: number, page: HTMLElement) {
     tg.openInvoice(url, (s) => {
       if (s !== 'paid') return;
       tg.HapticFeedback?.notificationOccurred('success');
-      page.querySelector<HTMLElement>('.mascot')?.click();
+      page.querySelector('.mascot')?.dispatchEvent(new Event('celebrate'));
       tg.showAlert(TIP.thanks);
     });
   } catch {
