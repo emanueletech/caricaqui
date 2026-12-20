@@ -44,7 +44,7 @@
 | Map | Tocca **Mappa**, poi un punto per dettagli, navigazione e segnalazione | Tap **Mappa**, then a point for details, directions and reports |
 | Report | Nella scheda della colonnina tocca **Segnala lo stato** e scegli | In the station card tap **Segnala lo stato** and pick one |
 | Filters | **Filtri**: potenza, prese e solo funzionanti, per mappa e vicine | **Filtri**: power, plugs and working only, for the map and nearby |
-| Feedback | **Segnala un problema** o **Proponi un'idea** aprono una [issue su GitHub](https://github.com/emanueletech/caricaqui/issues/new/choose) | **Segnala un problema** or **Proponi un'idea** open a [GitHub issue](https://github.com/emanueletech/caricaqui/issues/new/choose) |
+| Feedback | **Segnala un problema o un'idea** apre i moduli delle [issue su GitHub](https://github.com/emanueletech/caricaqui/issues/new/choose) | **Segnala un problema o un'idea** opens the [GitHub issue forms](https://github.com/emanueletech/caricaqui/issues/new/choose) |
 
 A status is the latest report of the last 30 days; "occupied" expires after 2 hours. One report per person per station every 6 hours, at most 30 a day. / Lo stato è l'ultima segnalazione degli ultimi 30 giorni; "occupata" scade dopo 2 ore. Una segnalazione a persona per colonnina ogni 6 ore, al massimo 30 al giorno.
 

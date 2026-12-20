@@ -218,13 +218,12 @@ export function renderHome(app: App): void {
     tile('info', TINT.teal, 'Come funziona', () => app.openPage((p) => helpPage(p))),
   );
 
-  const issue = (template: string) => () => tg.openLink(`${REPO}/issues/new?template=${template}`);
+  // The GitHub app ignores ?template= and always shows the list of forms, so open that list.
   const feedback = group(
-    row({ icon: 'bug', tint: TINT.red, title: 'Segnala un problema', sub: "Qualcosa nell'app non va", onClick: issue('bug.yml') }),
-    row({ icon: 'bulb', tint: TINT.violet, title: "Proponi un'idea", sub: 'Una funzione che ti servirebbe', onClick: issue('idea.yml') }),
+    row({ icon: 'bug', tint: TINT.red, title: "Segnala un problema o un'idea", sub: 'Su GitHub, con un account gratuito', onClick: () => tg.openLink(`${REPO}/issues/new/choose`) }),
   );
 
-  const parts: HTMLElement[] = [main, el('h3', 'caption', 'Vicino a te'), near, tiles, el('h3', 'caption', 'Su GitHub, con un account gratuito'), feedback];
+  const parts: HTMLElement[] = [main, el('h3', 'caption', 'Vicino a te'), near, tiles, feedback];
   if (app.admin()) parts.push(group(row({ icon: 'chart', tint: TINT.violet, title: 'Statistiche', sub: 'Solo per te', onClick: () => app.openPage((p) => statsPage(p)) })));
   parts.push(footer());
   body.replaceChildren(...parts);
