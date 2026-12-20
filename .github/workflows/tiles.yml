@@ -1,0 +1,56 @@
+name: Map tiles
+
+# Extracts Italy from the daily Protomaps basemap build and splits it into parts small enough
+# for Cloudflare static assets (see tiles/README.md). Run by hand; the result is an artifact
+# that is deployed with `npm run tiles:deploy`.
+on:
+  workflow_dispatch:
+    inputs:
+      maxzoom:
+        description: Highest zoom level to keep
+        default: '14'
+      dry_run:
+        description: Only print the size of the extract
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  PMTILES_VERSION: 1.31.2
+  BBOX: 6.6,35.4,18.6,47.1
+
+jobs:
+  tiles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install pmtiles
+        run: |
+          curl -sSL -o pmtiles.tar.gz "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_x86_64.tar.gz"
+          tar xzf pmtiles.tar.gz pmtiles
+      - name: Latest basemap build
+        run: echo "BUILD=$(curl -sS https://build-metadata.protomaps.dev/builds.json | jq -r '.[-1].key')" >> "$GITHUB_ENV"
+      - name: Size by zoom level
+        if: ${{ inputs.dry_run }}
+        run: |
+          for z in 12 13 14 15; do
+            echo "maxzoom $z:"; ./pmtiles extract "https://build.protomaps.com/$BUILD" italy.pmtiles --bbox="$BBOX" --maxzoom=$z --dry-run 2>&1 | tail -3
+          done
+      - name: Extract and split
+        if: ${{ !inputs.dry_run }}
+        run: |
+          ./pmtiles extract "https://build.protomaps.com/$BUILD" italy.pmtiles --bbox="$BBOX" --maxzoom=${{ inputs.maxzoom }}
+          ./pmtiles show italy.pmtiles | head -20
+          node tiles/split.ts italy.pmtiles tiles/out "${BUILD%.pmtiles}"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.dry_run }}
+        with:
+          name: tiles
+          path: tiles/out
+          retention-days: 3
+          compression-level: 0
