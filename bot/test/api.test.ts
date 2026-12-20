@@ -80,6 +80,7 @@ describe('handleApi', () => {
     expect(first.body.history).toHaveLength(1);
     expect((await call('POST', '/api/report', { id: 7, type: 'broken' })).body).toEqual({ error: 'too_soon' });
     expect((await call('POST', '/api/report', { id: 7, type: 'bogus' })).status).toBe(400);
+    expect((await call('POST', '/api/report', { id: 9, type: 'partial' })).status).not.toBe(400);
     expect((await call('POST', '/api/report', { id: 8, type: 'working' })).status).toBe(404);
     const detail = await call('GET', '/api/station/7');
     expect(detail.body.station).toMatchObject({ id: 7, operator: 'Ionity', maxPowerKw: 150 });

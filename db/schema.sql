@@ -19,19 +19,11 @@ CREATE TABLE stations (
   removed_at   TEXT                    -- set when no source lists the station anymore
 );
 
-CREATE TABLE reports (
-  id         INTEGER PRIMARY KEY,
-  station_id INTEGER NOT NULL REFERENCES stations (id),
-  user_hash  TEXT NOT NULL,
-  type       TEXT NOT NULL CHECK (type IN ('working', 'broken', 'never_activated', 'occupied')),
-  created_at TEXT NOT NULL
-);
-
 CREATE TABLE users (
   user_hash  TEXT PRIMARY KEY,         -- salted hash of the Telegram id
   filters    TEXT NOT NULL DEFAULT '{}',
   created_at TEXT NOT NULL
-);
+, last_seen TEXT);
 
 CREATE TABLE sync_osm_regions (
   region     TEXT PRIMARY KEY,         -- ISO 3166-2 code, e.g. 'IT-25'
@@ -48,7 +40,23 @@ CREATE TABLE sync_runs (
   stats       TEXT                     -- JSON
 );
 
+CREATE TABLE snapshots (
+  key TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE "reports" (
+  id         INTEGER PRIMARY KEY,
+  station_id INTEGER NOT NULL REFERENCES stations (id),
+  user_hash  TEXT NOT NULL,
+  type       TEXT NOT NULL CHECK (type IN ('working', 'partial', 'broken', 'never_activated', 'occupied')),
+  created_at TEXT NOT NULL
+);
+
 CREATE INDEX idx_stations_lat_lon ON stations (lat, lon);
+
+CREATE INDEX idx_users_last_seen ON users (last_seen);
 
 CREATE INDEX idx_reports_station ON reports (station_id, created_at);
 

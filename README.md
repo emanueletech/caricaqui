@@ -12,7 +12,7 @@
 - Distance, maximum power, plug types, operator and last reported status
 - A map of the whole of Italy in the Mini App, with stations coloured by status
 - Navigate with Apple Maps, Google Maps or Waze in one tap
-- Report whether a station works, is broken, was never activated or is blocked by a car that isn't charging
+- Report whether a station works, works only in part (some plugs broken), is broken, was never activated or is blocked by a car that isn't charging
 - Filters for power (AC, DC, HPC), plug (Type 2, CCS, CHAdeMO) and working stations only
 - Data from Open Charge Map and OpenStreetMap, refreshed every night
 
@@ -22,7 +22,7 @@
 - Distanza, potenza massima, prese, gestore e ultimo stato segnalato
 - Mappa di tutta Italia nella Mini App, con le colonnine colorate in base allo stato
 - Navigazione con Apple Maps, Google Maps o Waze in un tocco
-- Segnala se una colonnina funziona, è guasta, non è mai stata attivata o è occupata da chi non ricarica
+- Segnala se una colonnina funziona, funziona solo in parte (qualche presa guasta), è guasta, non è mai stata attivata o è occupata da chi non ricarica
 - Filtri per potenza (AC, DC, HPC), presa (Type 2, CCS, CHAdeMO) e solo colonnine funzionanti
 - Dati di Open Charge Map e OpenStreetMap, aggiornati ogni notte
 
@@ -47,7 +47,7 @@
 
 A status is the latest report of the last 30 days; "occupied" expires after 2 hours. One report per person per station every 6 hours, at most 30 a day. / Lo stato è l'ultima segnalazione degli ultimi 30 giorni; "occupata" scade dopo 2 ore. Una segnalazione a persona per colonnina ogni 6 ore, al massimo 30 al giorno.
 
-Privacy: the location is used for the search only and never stored; people are known only by a salted hash of their Telegram id, and reports are anonymous. / La posizione serve solo per la ricerca e non viene salvata; le persone sono note solo tramite un hash con sale del loro id Telegram, e le segnalazioni sono anonime.
+Privacy: the location is used for the search only and never stored; people are known only by a salted hash of their Telegram id, with the day they last used the bot for anonymous counts of active users, and reports are anonymous. / La posizione serve solo per la ricerca e non viene salvata; le persone sono note solo tramite un hash con sale del loro id Telegram, con il giorno dell'ultimo utilizzo per contare in forma anonima gli utenti attivi, e le segnalazioni sono anonime.
 
 ## Architettura / Architecture
 
@@ -152,7 +152,8 @@ npm run miniapp:dev      # Mini App on http://localhost:5173, map parts read fro
 2. Map: run the **Map tiles** workflow, `npm run tiles:download`, then `npm run tiles:deploy`
    (assets-only Worker `caricaqui-tiles`). Put its URL in `miniapp/.env.production`.
 3. Bot: set the secrets `BOT_TOKEN`, `USER_HASH_SALT`, `WEBHOOK_SECRET` with
-   `npx wrangler secret put <NAME> --config bot/wrangler.jsonc`, set `MINIAPP_URL` in `bot/wrangler.jsonc`,
+   `npx wrangler secret put <NAME> --config bot/wrangler.jsonc` (optional `ADMIN_ID`: your Telegram id,
+   for the 📊 statistics button and a daily summary), set `MINIAPP_URL` in `bot/wrangler.jsonc`,
    then `npm run bot:deploy` (builds the Mini App and deploys the bot Worker with it).
 4. `node bot/scripts/setup.ts https://<worker host>/webhook https://<worker host>/` sets the webhook,
    the empty command menu and the menu button; `node bot/scripts/profile.ts` sets the photo and descriptions.

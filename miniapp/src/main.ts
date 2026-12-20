@@ -19,6 +19,7 @@ const TILES_URL = import.meta.env.VITE_TILES_URL ?? '/tiles';
 const ITALY = L.latLngBounds([35.4, 6.6], [47.1, 18.6]);
 const COLORS: Record<ReportType | 'unknown', string> = {
   working: '#16a34a',
+  partial: '#ea580c',
   broken: '#dc2626',
   never_activated: '#dc2626',
   occupied: '#f59e0b',
@@ -244,8 +245,9 @@ function drawStation({ station: s, history }: StationDetail) {
         [
           ['working', STATUS.working, 'success'],
           ['broken', STATUS.broken, 'danger'],
+          ['partial', STATUS.partial, ''],
           ['never_activated', STATUS.never_activated, ''],
-          ['occupied', '🚗 Occupata da chi non ricarica', ''],
+          ['occupied', '🚗 Occupata da chi non ricarica', 'full'],
         ] as const
       ).map(([type, label, cls]) => {
         const b = el('button', cls, label);

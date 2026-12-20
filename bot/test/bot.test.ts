@@ -3,6 +3,7 @@ import type { Update } from 'grammy/types';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { LocalDb } from '../../shared/d1-local.ts';
 import { createBot, mainKeyboard, toggleFilter } from '../src/bot.ts';
+import { loadStats, romeDay, touchUser } from '../src/users.ts';
 import { NO_FILTERS } from '../../shared/stations.ts';
 
 const USER = { id: 42, is_bot: false, first_name: 'Test' };
@@ -18,8 +19,8 @@ let calls: Call[];
 let db: LocalDb;
 let updateId = 0;
 
-function bot() {
-  const b = createBot({ token: 'x', db, userHashSalt: 'salt', botInfo: BOT_INFO as never });
+function bot(adminId?: number) {
+  const b = createBot({ token: 'x', db, userHashSalt: 'salt', botInfo: BOT_INFO as never, adminId });
   b.api.config.use(async (_prev, method, payload) => {
     calls.push({ method, payload: payload as Record<string, unknown> });
     return { ok: true, result: true } as never;
@@ -210,6 +211,7 @@ describe('bot', () => {
     expect(menu).toContain('<h3>⚠️ Segnala</h3>');
     expect(menu).not.toContain('S1'); // station data replaced by the options
     expect(menu).toContain('style="danger" data="r:1:b:45.0000:9.0000:0">❌ Guasta</tg-button>');
+    expect(menu).toContain('data="r:1:p:45.0000:9.0000:0">🟠 Funziona in parte</tg-button>');
     expect(menu).toContain('data="p:45.0000:9.0000:0">↩️ Annulla</tg-button>');
 
     const saved = await edited('r:1:b:45.0000:9.0000:0');
@@ -219,6 +221,13 @@ describe('bot', () => {
     expect(card).toContain('❌ Guasta · adesso');
     const rows = db.raw.prepare('SELECT station_id, type, user_hash FROM reports').all();
     expect(rows).toEqual([{ station_id: 1, type: 'broken', user_hash: expect.not.stringContaining('42') }]);
+  });
+
+  it('records a partly working station', async () => {
+    addStation(1, 45.0, 9.0, [CCS, T2]);
+    await bot().handleUpdate(callback('r:1:p:45.0000:9.0000:0'));
+    expect(db.raw.prepare('SELECT type FROM reports').all()).toEqual([{ type: 'partial' }]);
+    expect(rich(calls.find((c) => c.method === 'editMessageText')!)).toContain('🟠 Funziona in parte · adesso');
   });
 
   it('limits reports to one per station every 6 hours and 30 a day', async () => {
@@ -245,5 +254,44 @@ describe('toggleFilter', () => {
     const f = toggleFilter(toggleFilter(toggleFilter(NO_FILTERS, 'hpc'), 'ccs'), 'ok');
     expect(f).toEqual({ power: ['hpc'], connectors: ['ccs'], onlyWorking: true });
     expect(toggleFilter(f, 'hpc').power).toEqual([]);
+  });
+});
+
+describe('statistics', () => {
+  it('counts every user once a day, by hash only', async () => {
+    const b = bot();
+    await b.handleUpdate(message({ text: 'ciao' }));
+    await b.handleUpdate(message({ text: 'ciao' }));
+    const rows = db.raw.prepare('SELECT user_hash, last_seen FROM users').all() as Array<{ user_hash: string; last_seen: string }>;
+    expect(rows).toEqual([{ user_hash: expect.stringMatching(/^[0-9a-f]{64}$/), last_seen: romeDay(new Date()) }]);
+  });
+
+  it('shows the statistics button and answers it only for the admin', async () => {
+    await bot(42).handleUpdate(message({ text: '/start', entities: [{ type: 'bot_command', offset: 0, length: 6 }] }));
+    const kb = calls[0].payload.reply_markup as { keyboard: Array<Array<{ text: string }>> };
+    expect(kb.keyboard[2]).toEqual([{ text: '📊 Statistiche' }]);
+    calls = [];
+    await bot(42).handleUpdate(message({ text: '📊 Statistiche' }));
+    expect(String(calls[0].payload.text)).toContain('👥 Utenti: <b>1</b>');
+
+    calls = [];
+    await bot(7).handleUpdate(message({ text: '📊 Statistiche' }));
+    expect(calls[0].payload.text).toBe('Usa i tasti qui sotto 👇');
+    expect((calls[0].payload.reply_markup as { keyboard: unknown[][] }).keyboard).toHaveLength(2);
+  });
+
+  it('counts active users by day in Italy and recent reports', async () => {
+    const now = new Date('2026-12-20T23:30:00Z'); // already 21 December in Italy
+    const day = (d: number) => new Date(now.getTime() - d * 86_400_000);
+    await touchUser(db, 'a', now);
+    await touchUser(db, 'b', day(3));
+    await touchUser(db, 'c', day(20));
+    await touchUser(db, 'd', day(40));
+    db.raw.prepare("INSERT INTO stations (id, lat, lon, updated_at) VALUES (1, 45, 9, '2026-12-01')").run();
+    for (const [d, user] of [[1, 'a'], [10, 'b']] as const) {
+      db.raw.prepare("INSERT INTO reports (station_id, user_hash, type, created_at) VALUES (1, ?, 'working', ?)").run(user, day(d).toISOString());
+    }
+    expect(romeDay(now)).toBe('2026-12-21');
+    expect(await loadStats(db, now)).toEqual({ users: 4, newUsers7: 2, active1: 1, active7: 2, active30: 3, reports: 2, reports7: 1 });
   });
 });

@@ -20,6 +20,7 @@ describe('matchesFilters', () => {
     expect(matchesFilters([], { type: 'broken', at: '' }, f)).toBe(false);
     expect(matchesFilters([], { type: 'never_activated', at: '' }, f)).toBe(false);
     expect(matchesFilters([], { type: 'occupied', at: '' }, f)).toBe(true);
+    expect(matchesFilters([], { type: 'partial', at: '' }, f)).toBe(true);
     expect(matchesFilters([], null, f)).toBe(true);
   });
   it('parses stored filters defensively', () => {

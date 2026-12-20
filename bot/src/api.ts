@@ -5,7 +5,7 @@ import { parseFilters, type ReportType } from '../../shared/stations.ts';
 import { validateInitData } from './auth.ts';
 import { getStation } from './nearby.ts';
 import { addReport, currentStatuses, recentReports } from './reports.ts';
-import { loadFilters, saveFilters, userHash } from './users.ts';
+import { loadFilters, saveFilters, touchUser, userHash } from './users.ts';
 
 export interface ApiConfig {
   db: Db;
@@ -15,7 +15,7 @@ export interface ApiConfig {
 
 const MAP_SNAPSHOT_KEY = 'map-stations'; // sync/src/snapshot.ts: chunks 'map-stations:000', ':001'…
 const SNAPSHOT_TTL_MS = 10 * 60_000;
-const REPORT_TYPES: ReportType[] = ['working', 'broken', 'never_activated', 'occupied'];
+const REPORT_TYPES: ReportType[] = ['working', 'partial', 'broken', 'never_activated', 'occupied'];
 
 let snapshot: { data: string; at: number } | undefined;
 
@@ -48,6 +48,7 @@ export async function handleApi(req: Request, config: ApiConfig): Promise<Respon
   const init = auth.startsWith('tma ') ? await validateInitData(auth.slice(4), config.botToken) : null;
   if (!init) return json({ error: 'unauthorized' }, 401);
   const hash = await userHash(init.userId, config.userHashSalt);
+  await touchUser(db, hash);
   const path = new URL(req.url).pathname;
 
   if (req.method === 'GET' && path === '/api/map') {

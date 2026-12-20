@@ -23,3 +23,58 @@ export async function saveFilters(db: Db, hash: string, filters: Filters, now = 
       .bind(hash, JSON.stringify(filters), now.toISOString()),
   ]);
 }
+
+/** Day in Italy (YYYY-MM-DD): activity is kept per day, never with the time. */
+export const romeDay = (now: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(now);
+
+// Per database (one per isolate) so tests with fresh databases are not skipped.
+const touchedBy = new WeakMap<Db, Map<string, string>>();
+
+/** Marks the user as active today: at most one write per user per day and isolate. */
+export async function touchUser(db: Db, hash: string, now = new Date()): Promise<void> {
+  const day = romeDay(now);
+  let touched = touchedBy.get(db);
+  if (!touched) touchedBy.set(db, (touched = new Map()));
+  if (touched.get(hash) === day) return;
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO users (user_hash, created_at, last_seen) VALUES (?, ?, ?)
+         ON CONFLICT (user_hash) DO UPDATE SET last_seen = excluded.last_seen WHERE users.last_seen IS NOT excluded.last_seen`,
+      )
+      .bind(hash, now.toISOString(), day),
+  ]);
+  if (touched.size > 10_000) touched.clear();
+  touched.set(hash, day);
+}
+
+export interface Stats {
+  users: number;
+  newUsers7: number;
+  active1: number;
+  active7: number;
+  active30: number;
+  reports: number;
+  reports7: number;
+}
+
+export async function loadStats(db: Db, now = new Date()): Promise<Stats> {
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000);
+  const [today, d7, d30] = [romeDay(now), romeDay(daysAgo(6)), romeDay(daysAgo(29))];
+  const iso7 = daysAgo(7).toISOString();
+  const [row] = await db.all<Stats>(
+    db
+      .prepare(
+        `SELECT
+           (SELECT COUNT(*) FROM users) AS users,
+           (SELECT COUNT(*) FROM users WHERE created_at > ?) AS newUsers7,
+           (SELECT COUNT(*) FROM users WHERE last_seen = ?) AS active1,
+           (SELECT COUNT(*) FROM users WHERE last_seen >= ?) AS active7,
+           (SELECT COUNT(*) FROM users WHERE last_seen >= ?) AS active30,
+           (SELECT COUNT(*) FROM reports) AS reports,
+           (SELECT COUNT(*) FROM reports WHERE created_at > ?) AS reports7`,
+      )
+      .bind(iso7, today, d7, d30, iso7),
+  );
+  return row;
+}

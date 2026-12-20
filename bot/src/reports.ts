@@ -8,7 +8,7 @@ export const SAME_STATION_WINDOW_MS = 6 * 3600_000;
 export const DAILY_LIMIT = 30;
 
 /** Short codes keep callback data small. */
-export const REPORT_CODES: Record<string, ReportType> = { w: 'working', b: 'broken', n: 'never_activated', o: 'occupied' };
+export const REPORT_CODES: Record<string, ReportType> = { w: 'working', p: 'partial', b: 'broken', n: 'never_activated', o: 'occupied' };
 
 /** Reports shown in a station's history (Mini App). */
 export const HISTORY_SIZE = 5;

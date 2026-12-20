@@ -4,12 +4,12 @@ import type { Db } from '../../shared/db.ts';
 import type { ConnectorFilter, Filters, PowerClass } from '../../shared/stations.ts';
 import { findNearby, getStation } from './nearby.ts';
 import {
-  BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, FILTERS_INTRO, filtersSaved, formatNavigation, formatReportMenu, formatStationCard,
+  BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, FILTERS_INTRO, filtersSaved, formatNavigation, formatReportMenu, formatStationCard, formatStats,
   HELP, KEYBOARD_UPDATED, MAP_OPEN, MAP_OPEN_BUTTON, MAP_SOON, noResults, ONLY_WORKING_LABEL, POWER_LABELS, REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON,
   STATION_GONE, USE_BUTTONS, WELCOME,
 } from './texts.ts';
 import { addReport, REPORT_CODES } from './reports.ts';
-import { loadFilters, saveFilters, userHash } from './users.ts';
+import { loadFilters, loadStats, saveFilters, touchUser, userHash } from './users.ts';
 
 export interface BotConfig {
   token: string;
@@ -17,6 +17,8 @@ export interface BotConfig {
   userHashSalt: string;
   /** Mini App URL (phase 3); without it the map button says the map is coming. */
   miniAppUrl?: string;
+  /** Telegram id that gets the statistics button. */
+  adminId?: number;
   botInfo?: GrammyConfig<Context>['botInfo'];
 }
 
@@ -27,8 +29,10 @@ const html = { parse_mode: 'HTML', link_preview_options: { is_disabled: true } }
  * (core.telegram.org/bots/webapps), so the API could not know the user. The bot answers it with
  * an inline web_app button, which does get initData.
  */
-export function mainKeyboard(): Keyboard {
-  return new Keyboard().requestLocation(BUTTONS.nearby).row().text(BUTTONS.map).text(BUTTONS.filters).text(BUTTONS.help).resized().persistent();
+export function mainKeyboard(admin = false): Keyboard {
+  const kb = new Keyboard().requestLocation(BUTTONS.nearby).row().text(BUTTONS.map).text(BUTTONS.filters).text(BUTTONS.help);
+  if (admin) kb.row().text(BUTTONS.stats);
+  return kb.resized().persistent();
 }
 
 /** Active filters are green with a check mark. */
@@ -60,11 +64,16 @@ const coord = (v: number) => v.toFixed(4);
 export function createBot(config: BotConfig): Bot {
   const { db } = config;
   const bot = new Bot(config.token, { botInfo: config.botInfo });
-  const keyboard = mainKeyboard();
+  const isAdmin = (ctx: Context) => config.adminId !== undefined && ctx.from?.id === config.adminId;
+  const keyboards = { user: mainKeyboard(), admin: mainKeyboard(true) };
+  const kb = (ctx: Context) => (isAdmin(ctx) ? keyboards.admin : keyboards.user);
   const hashOf = (ctx: Context) => userHash(ctx.from!.id, config.userHashSalt);
 
   bot.use(async (ctx, next) => {
-    if (ctx.chat?.type === 'private' || (ctx.callbackQuery && !ctx.chat)) await next();
+    if (!(ctx.chat?.type === 'private' || (ctx.callbackQuery && !ctx.chat))) return;
+    // Anonymous activity count; a failed write must not stop the answer.
+    if (ctx.from) await touchUser(db, await hashOf(ctx)).catch((e) => console.error('touch error', e instanceof Error ? e.message : String(e)));
+    await next();
   });
 
   /** Shows the station at `index` (by distance): a new message, or the same one edited by the arrows. */
@@ -83,19 +92,23 @@ export function createBot(config: BotConfig): Bot {
     else await ctx.replyWithRichMessage({ html, skip_entity_detection: true });
   }
 
-  bot.command('start', (ctx) => ctx.replyWithRichMessage({ html: WELCOME }, { reply_markup: keyboard }));
-  bot.hears(BUTTONS.help, (ctx) => ctx.replyWithRichMessage({ html: HELP }, { reply_markup: keyboard }));
+  bot.command('start', (ctx) => ctx.replyWithRichMessage({ html: WELCOME }, { reply_markup: kb(ctx) }));
+  bot.hears(BUTTONS.help, (ctx) => ctx.replyWithRichMessage({ html: HELP }, { reply_markup: kb(ctx) }));
   // Text button of keyboards sent before the Mini App existed: open the map and refresh the keyboard.
   const openMap = (ctx: Context) =>
     config.miniAppUrl
       ? ctx.reply(MAP_OPEN, { ...html, reply_markup: new InlineKeyboard().webApp(MAP_OPEN_BUTTON, config.miniAppUrl) })
-      : ctx.reply(MAP_SOON, { ...html, reply_markup: keyboard });
+      : ctx.reply(MAP_SOON, { ...html, reply_markup: kb(ctx) });
   bot.hears(BUTTONS.map, openMap);
   // Keyboards sent while the map button was a web_app button: the Mini App, opened without
   // initData, sends this back (Telegram.WebApp.sendData). Refresh the keyboard, then offer the map.
   bot.on('message:web_app_data', async (ctx) => {
-    await ctx.reply(KEYBOARD_UPDATED, { reply_markup: keyboard });
+    await ctx.reply(KEYBOARD_UPDATED, { reply_markup: kb(ctx) });
     await openMap(ctx);
+  });
+  bot.hears(BUTTONS.stats, async (ctx, next) => {
+    if (!isAdmin(ctx)) return next();
+    await ctx.reply(formatStats(await loadStats(db)), { ...html, reply_markup: kb(ctx) });
   });
   bot.hears(BUTTONS.filters, async (ctx) => {
     const filters = await loadFilters(db, await hashOf(ctx));
@@ -133,7 +146,7 @@ export function createBot(config: BotConfig): Bot {
     await ctx.editMessageText({ html: formatReportMenu(Number(id), `${lat}:${lon}:${index}`), skip_entity_detection: true });
   });
 
-  bot.callbackQuery(new RegExp(`^r:(\\d+):([wbno]):${PAGE}$`), async (ctx) => {
+  bot.callbackQuery(new RegExp(`^r:(\\d+):([wpbno]):${PAGE}$`), async (ctx) => {
     const [, id, code, lat, lon, index] = ctx.match;
     if (!(await getStation(db, Number(id)))) {
       await ctx.answerCallbackQuery({ text: STATION_GONE });
@@ -164,7 +177,7 @@ export function createBot(config: BotConfig): Bot {
   });
 
   bot.on('callback_query', (ctx) => ctx.answerCallbackQuery());
-  bot.on('message', (ctx) => ctx.reply(USE_BUTTONS, { reply_markup: keyboard }));
+  bot.on('message', (ctx) => ctx.reply(USE_BUTTONS, { reply_markup: kb(ctx) }));
 
   bot.catch((err) => {
     // No user data in logs: only the error.

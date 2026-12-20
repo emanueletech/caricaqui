@@ -9,7 +9,7 @@ export interface Connector {
   quantity: number;
 }
 
-export type ReportType = 'working' | 'broken' | 'never_activated' | 'occupied';
+export type ReportType = 'working' | 'partial' | 'broken' | 'never_activated' | 'occupied';
 
 /** Reports older than this no longer count: the status goes back to unknown. */
 export const REPORT_TTL_MS = 30 * 24 * 3600_000;

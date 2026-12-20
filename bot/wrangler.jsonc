@@ -19,7 +19,9 @@
       "migrations_dir": "../db/migrations"
     }
   ],
-  // Secrets (wrangler secret put): BOT_TOKEN, USER_HASH_SALT, WEBHOOK_SECRET.
+  // Daily summary for ADMIN_ID, 08:43 in Italy in winter (cron times are UTC).
+  "triggers": { "crons": ["43 7 * * *"] },
+  // Secrets (wrangler secret put): BOT_TOKEN, USER_HASH_SALT, WEBHOOK_SECRET, ADMIN_ID.
   "vars": {
     "MINIAPP_URL": "https://caricaqui-bot.emanuele-esposito.workers.dev/"
   }

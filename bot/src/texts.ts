@@ -1,12 +1,14 @@
 // User-facing texts (Italian) and formatting.
 import type { Connector, Filters, LastReport } from '../../shared/stations.ts';
 import type { NearbyStation } from './nearby.ts';
+import type { Stats } from './users.ts';
 
 export const BUTTONS = {
   nearby: '📍 Colonnine vicine',
   map: '🗺️ Mappa',
   filters: '⚙️ Filtri',
   help: 'ℹ️ Aiuto',
+  stats: '📊 Statistiche', // admin only
 } as const;
 
 // Required by the license (NOTICE): keep visible, with both links.
@@ -33,11 +35,11 @@ export const HELP = `<h2>ℹ️ Come funziona</h2>
 <h4>📍 Colonnine vicine</h4>
 <p>Tocca il tasto e condividi la posizione: ricevi la colonnina più vicina che rispetta i tuoi filtri, con distanza, potenza, prese e ultimo stato segnalato. Con ◀️ ▶️ passi alle altre, in ordine di distanza.</p>
 <h4>🗺️ Mappa</h4>
-<p>Le colonnine di tutta Italia: tocca un punto per vedere i dettagli, navigare o segnalare. Il colore indica l'ultimo stato: verde funziona, rosso guasta o mai attivata, giallo occupata, grigio nessuna segnalazione.</p>
+<p>Le colonnine di tutta Italia: tocca un punto per vedere i dettagli, navigare o segnalare. Il colore indica l'ultimo stato: verde funziona, arancione funziona in parte, rosso guasta o mai attivata, giallo occupata, grigio nessuna segnalazione.</p>
 <h4>🧭 Naviga</h4>
 <p>Apri il percorso in Apple Maps, Google Maps o Waze. Con una Tesla: apri Google Maps, tocca <b>Condividi</b> e scegli l'app Tesla per mandare la destinazione all'auto.</p>
 <h4>⚠️ Segnala</h4>
-<p>Dicci se una colonnina funziona, è guasta, non è mai stata attivata o è occupata da un'auto che non ricarica. Le segnalazioni sono anonime; puoi segnalare la stessa colonnina una volta ogni 6 ore.</p>
+<p>Dicci se una colonnina funziona, funziona solo in parte (qualche presa guasta, le altre vanno), è guasta, non è mai stata attivata o è occupata da un'auto che non ricarica. Le segnalazioni sono anonime; puoi segnalare la stessa colonnina una volta ogni 6 ore.</p>
 <h4>⚙️ Filtri</h4>
 <table compact>
 <tr><td><b>Potenza</b></td><td>AC fino a 22 kW · DC oltre 22 kW · HPC da 150 kW</td></tr>
@@ -45,10 +47,10 @@ export const HELP = `<h2>ℹ️ Come funziona</h2>
 <tr><td><b>Stato</b></td><td>solo colonnine funzionanti</td></tr>
 </table>
 <h4>📡 Stato delle colonnine</h4>
-<p>✅ Funziona · ❌ Guasta · ⏳ Mai attivata · 🚗 Occupata · ❔ Nessuna segnalazione negli ultimi 30 giorni</p>
+<p>✅ Funziona · 🟠 Funziona in parte · ❌ Guasta · ⏳ Mai attivata · 🚗 Occupata · ❔ Nessuna segnalazione negli ultimi 30 giorni</p>
 <h4>➕ Manca una colonnina?</h4>
 <p>Aggiungila su <a href="https://map.openchargemap.io">Open Charge Map</a>: con l'aggiornamento della notte compare anche qui.</p>
-<blockquote>🔒 La posizione serve solo per la ricerca e non viene salvata.</blockquote>
+<blockquote>🔒 La posizione serve solo per la ricerca e non viene salvata. Gli utenti attivi si contano in forma anonima.</blockquote>
 <footer>${DATA_CREDITS}</footer>
 <footer>${CREDITS}</footer>`;
 
@@ -74,6 +76,7 @@ export const ONLY_WORKING_LABEL = 'Solo funzionanti';
 
 export const STATUS: Record<LastReport['type'], string> = {
   working: '✅ Funziona',
+  partial: '🟠 Funziona in parte',
   broken: '❌ Guasta',
   never_activated: '⏳ Mai attivata',
   occupied: '🚗 Occupata',
@@ -195,7 +198,8 @@ export function formatReportMenu(stationId: number, page: string): string {
     '<h3>⚠️ Segnala</h3>',
     '<p>Com\'è la colonnina adesso?</p>',
     `<tg-button-row align="center">${r(STATUS.working, 'w', 'success')}${r(STATUS.broken, 'b', 'danger')}</tg-button-row>`,
-    `<tg-button-row align="center">${r(STATUS.never_activated, 'n')}${r('🚗 Occupata da chi non ricarica', 'o')}</tg-button-row>`,
+    `<tg-button-row align="center">${r(STATUS.partial, 'p')}${r(STATUS.never_activated, 'n')}</tg-button-row>`,
+    `<tg-button-row align="center">${r('🚗 Occupata da chi non ricarica', 'o')}</tg-button-row>`,
     `<tg-button-row align="center">${button('↩️ Annulla', `p:${page}`)}</tg-button-row>`,
   ].join('\n');
 }
@@ -217,4 +221,16 @@ export function navigationLinks(lat: number, lon: number) {
     google: `https://www.google.com/maps/dir/?api=1&destination=${ll}&travelmode=driving`,
     waze: `https://waze.com/ul?ll=${ll}&navigate=yes`,
   };
+}
+
+const n = (v: number) => v.toLocaleString('it-IT');
+
+export function formatStats(s: Stats, title = '📊 <b>Statistiche</b>'): string {
+  return [
+    title,
+    `👥 Utenti: <b>${n(s.users)}</b> (+${n(s.newUsers7)} negli ultimi 7 giorni)`,
+    `🟢 Attivi oggi: <b>${n(s.active1)}</b> · 7 giorni: <b>${n(s.active7)}</b> · 30 giorni: <b>${n(s.active30)}</b>`,
+    `⚠️ Segnalazioni: <b>${n(s.reports)}</b> (+${n(s.reports7)} negli ultimi 7 giorni)`,
+    '<i>Utenti attivi contati dal 20/12/2026.</i>',
+  ].join('\n');
 }
