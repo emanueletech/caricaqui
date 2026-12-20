@@ -3,6 +3,7 @@ import type { Connector, Filters, LastReport } from '../../shared/stations.ts';
 import type { NearbyStation } from './nearby.ts';
 import type { Stats } from './users.ts';
 
+/** Buttons of the fixed keyboard of older versions: pressing one now takes the keyboard away. */
 export const BUTTONS = {
   nearby: '📍 Colonnine vicine',
   map: '🗺️ Mappa',
@@ -22,40 +23,18 @@ export const DATA_CREDITS =
 
 // Rich messages (Bot API 10.1): https://core.telegram.org/bots/api#rich-message-formatting-options
 export const WELCOME = `<h2>⚡ Benvenuto in Carica Qui!</h2>
-<p>Trovo le colonnine di ricarica vicino a te, con lo stato segnalato da chi le usa.</p>
+<p>Le colonnine di ricarica d'Italia, con lo stato segnalato da chi le usa.</p>
 <ul>
-<li>📍 <b>Colonnine vicine</b>: condividi la posizione e scorri le colonnine più vicine</li>
-<li>🗺️ <b>Mappa</b>: tutte le colonnine d'Italia, con lo stato e le segnalazioni</li>
-<li>⚙️ <b>Filtri</b>: potenza e tipo di presa</li>
-<li>ℹ️ <b>Aiuto</b>: come funziona</li>
+<li>📍 <b>Vicino a te</b>: le colonnine più vicine, con potenza, prese e ultimo stato</li>
+<li>🗺️ <b>Mappa</b>: tutte le colonnine d'Italia, con le segnalazioni</li>
+<li>⚠️ <b>Segnala</b>: fai sapere a tutti se una colonnina funziona</li>
 </ul>
+<p>Tocca <b>Apri</b> per iniziare.</p>
 <footer>${CREDITS}</footer>`;
 
-/** The coffee link is a deep link to this bot (`/start caffe`). */
-export const formatHelp = (botUsername: string) => `<h2>ℹ️ Come funziona</h2>
-<h4>📍 Colonnine vicine</h4>
-<p>Tocca il tasto e condividi la posizione: ricevi la colonnina più vicina che rispetta i tuoi filtri, con distanza, potenza, prese e ultimo stato segnalato. Con ◀️ ▶️ passi alle altre, in ordine di distanza.</p>
-<h4>🗺️ Mappa</h4>
-<p>Le colonnine di tutta Italia: tocca un punto per vedere i dettagli, navigare o segnalare. Il colore indica l'ultimo stato: verde funziona, arancione funziona in parte, rosso guasta o mai attivata, giallo occupata, grigio nessuna segnalazione.</p>
-<h4>🧭 Naviga</h4>
-<p>Apri il percorso in Apple Maps, Google Maps o Waze. Con una Tesla: apri Google Maps, tocca <b>Condividi</b> e scegli l'app Tesla per mandare la destinazione all'auto.</p>
-<h4>⚠️ Segnala</h4>
-<p>Dicci se una colonnina funziona, funziona solo in parte (qualche presa guasta, le altre vanno), è guasta, non è mai stata attivata o è occupata da un'auto che non ricarica. Le segnalazioni sono anonime; puoi segnalare la stessa colonnina una volta ogni 6 ore.</p>
-<h4>⚙️ Filtri</h4>
-<table compact>
-<tr><td><b>Potenza</b></td><td>AC fino a 22 kW · DC oltre 22 kW · HPC da 150 kW</td></tr>
-<tr><td><b>Prese</b></td><td>Type 2 · CCS · CHAdeMO</td></tr>
-<tr><td><b>Stato</b></td><td>solo colonnine funzionanti</td></tr>
-</table>
-<h4>📡 Stato delle colonnine</h4>
-<p>✅ Funziona · 🟠 Funziona in parte · ❌ Guasta · ⏳ Mai attivata · 🚗 Occupata · ❔ Nessuna segnalazione negli ultimi 30 giorni</p>
-<h4>➕ Manca una colonnina?</h4>
-<p>Aggiungila su <a href="https://map.openchargemap.io">Open Charge Map</a>: con l'aggiornamento della notte compare anche qui.</p>
-<h4>☕ Offri un caffè</h4>
-<p>Carica Qui è gratis e senza pubblicità. Se ti è utile, <a href="https://t.me/${botUsername}?start=caffe">offrigli un caffè</a> in Stelle di Telegram: è una donazione volontaria e non dà vantaggi in cambio. Per un problema con un pagamento scrivi /paysupport.</p>
-<blockquote>🔒 La posizione serve solo per la ricerca e non viene salvata. Gli utenti attivi si contano in forma anonima.</blockquote>
-<footer>${DATA_CREDITS}</footer>
-<footer>${CREDITS}</footer>`;
+export const OPEN_BUTTON = '⚡ Apri Carica Qui';
+export const MOVED = '⚡ Carica Qui si è rinnovato: ora trovi tutto nella Mini App. Tocca <b>Apri</b>, accanto al campo del messaggio.';
+export const USE_APP = 'Tocca <b>Apri</b> per usare Carica Qui 👇';
 
 export const TIP = {
   intro:
@@ -64,7 +43,7 @@ export const TIP = {
   amount: (stars: number) => `${stars} ⭐`,
   title: 'Un caffè per Carica Qui',
   description: 'Grazie! Carica Qui resta gratis per tutti anche grazie a te.',
-  refused: 'Questo pagamento non è più valido. Riprova da ℹ️ Aiuto.',
+  refused: 'Questo pagamento non è più valido. Riprova dalla Mini App.',
   thanks: '☕ Grazie del caffè! Carica Qui resta gratis per tutti anche grazie a te.',
   listingAsk: 'Vuoi comparire nella pagina pubblica dei sostenitori? Gli importi non vengono mai mostrati.',
   listingUsername: (handle: string) => `Sì, come @${handle}`,
@@ -81,13 +60,6 @@ export const TIP = {
   refunded: (stars: number) => `↩️ Ti ho restituito ${stars} Stelle.`,
   refundFailed: 'Non sono riuscito a fare il rimborso. Scrivimi su Instagram.',
 } as const;
-
-export const USE_BUTTONS = 'Usa i tasti qui sotto 👇';
-export const MAP_OPEN = '🗺️ Tocca qui sotto per aprire la mappa. La trovi anche nel tasto <b>Mappa</b> accanto al campo di testo.';
-export const KEYBOARD_UPDATED = 'Ho aggiornato i tasti 👇';
-export const MAP_OPEN_BUTTON = '🗺️ Apri la mappa';
-export const MAP_SOON = '🗺️ La mappa arriva presto. Intanto usa 📍 <b>Colonnine vicine</b>.';
-export const FILTERS_INTRO = '⚙️ <b>Filtri</b>\nTocca per attivare o disattivare, poi premi <b>Fatto</b>. Valgono per le ricerche e per la mappa.';
 export const FILTERS_DONE_BUTTON = '✅ Fatto';
 
 export function filtersSaved(f: Filters): string {

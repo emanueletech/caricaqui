@@ -1,18 +1,18 @@
-// Bot handlers: buttons only. Private chats only.
-import { Bot, type BotConfig as GrammyConfig, type Context, InlineKeyboard, Keyboard } from 'grammy';
+// Bot handlers. Everything happens in the Mini App; the chat keeps the welcome, payments and the
+// inline buttons of messages sent by older versions. Private chats only.
+import { Bot, type BotConfig as GrammyConfig, type Context, InlineKeyboard } from 'grammy';
 import type { Db } from '../../shared/db.ts';
 import type { ConnectorFilter, Filters, PowerClass } from '../../shared/stations.ts';
 import { findNearby, getStation } from './nearby.ts';
 import {
-  BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, FILTERS_INTRO, filtersSaved, formatNavigation, formatReportMenu, formatStationCard, formatStats,
-  formatHelp, KEYBOARD_UPDATED, MAP_OPEN, MAP_OPEN_BUTTON, MAP_SOON, noResults, ONLY_WORKING_LABEL, POWER_LABELS, REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON,
-  STATION_GONE, TIP, USE_BUTTONS, WELCOME,
+  BUTTONS, CONNECTOR_LABELS, FILTERS_DONE_BUTTON, filtersSaved, formatNavigation, formatReportMenu, formatStationCard, MOVED, noResults,
+  ONLY_WORKING_LABEL, OPEN_BUTTON, POWER_LABELS, REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON, STATION_GONE, TIP, USE_APP, WELCOME,
 } from './texts.ts';
 import { addReport, REPORT_CODES } from './reports.ts';
 import {
   claimListingQuestion, isTipAmount, markRefunded, recordTip, refundableTip, refundableTips, setListing, TIP_AMOUNTS, TIP_PAYLOAD,
 } from './supporters.ts';
-import { loadFilters, loadStats, saveFilters, touchUser, userHash } from './users.ts';
+import { loadFilters, saveFilters, touchUser, userHash } from './users.ts';
 
 export interface BotConfig {
   token: string;
@@ -26,17 +26,6 @@ export interface BotConfig {
 }
 
 const html = { parse_mode: 'HTML', link_preview_options: { is_disabled: true } } as const;
-
-/**
- * The map button is plain text: a Mini App opened from a reply keyboard button gets no initData
- * (core.telegram.org/bots/webapps), so the API could not know the user. The bot answers it with
- * an inline web_app button, which does get initData.
- */
-export function mainKeyboard(admin = false): Keyboard {
-  const kb = new Keyboard().requestLocation(BUTTONS.nearby).row().text(BUTTONS.map).text(BUTTONS.filters).text(BUTTONS.help);
-  if (admin) kb.row().text(BUTTONS.stats);
-  return kb.resized().persistent();
-}
 
 /** Active filters are green with a check mark. */
 export function filtersKeyboard(f: Filters): InlineKeyboard {
@@ -67,9 +56,9 @@ const coord = (v: number) => v.toFixed(4);
 export function createBot(config: BotConfig): Bot {
   const { db } = config;
   const bot = new Bot(config.token, { botInfo: config.botInfo });
-  const isAdmin = (ctx: Context) => config.adminId !== undefined && ctx.from?.id === config.adminId;
-  const keyboards = { user: mainKeyboard(), admin: mainKeyboard(true) };
-  const kb = (ctx: Context) => (isAdmin(ctx) ? keyboards.admin : keyboards.user);
+  // Everything happens in the Mini App: the chat has only this button and the menu button.
+  const openButton = config.miniAppUrl ? new InlineKeyboard().webApp(OPEN_BUTTON, config.miniAppUrl) : undefined;
+  const removeKeyboard = { remove_keyboard: true } as const;
   const hashOf = (ctx: Context) => userHash(ctx.from!.id, config.userHashSalt);
 
   bot.use(async (ctx, next) => {
@@ -98,32 +87,19 @@ export function createBot(config: BotConfig): Bot {
   const tipMenu = (ctx: Context) =>
     ctx.reply(TIP.intro, { ...html, reply_markup: InlineKeyboard.from([TIP_AMOUNTS.map((n) => InlineKeyboard.text(TIP.amount(n), `tip:${n}`))]) });
 
-  // `/start caffe` comes from the coffee link in the help.
-  bot.command('start', (ctx) => (ctx.match === 'caffe' ? tipMenu(ctx) : ctx.replyWithRichMessage({ html: WELCOME }, { reply_markup: kb(ctx) })));
-  bot.hears(BUTTONS.help, (ctx) => ctx.replyWithRichMessage({ html: formatHelp(ctx.me.username ?? 'CaricaQuiBot') }, { reply_markup: kb(ctx) }));
-  // Text button of keyboards sent before the Mini App existed: open the map and refresh the keyboard.
-  const openMap = (ctx: Context) =>
-    config.miniAppUrl
-      ? ctx.reply(MAP_OPEN, { ...html, reply_markup: new InlineKeyboard().webApp(MAP_OPEN_BUTTON, config.miniAppUrl) })
-      : ctx.reply(MAP_SOON, { ...html, reply_markup: kb(ctx) });
-  bot.hears(BUTTONS.map, openMap);
-  // Keyboards sent while the map button was a web_app button: the Mini App, opened without
-  // initData, sends this back (Telegram.WebApp.sendData). Refresh the keyboard, then offer the map.
-  bot.on('message:web_app_data', async (ctx) => {
-    await ctx.reply(KEYBOARD_UPDATED, { reply_markup: kb(ctx) });
-    await openMap(ctx);
-  });
-  bot.hears(BUTTONS.stats, async (ctx, next) => {
-    if (!isAdmin(ctx)) return next();
-    await ctx.reply(formatStats(await loadStats(db)), { ...html, reply_markup: kb(ctx) });
-  });
-  bot.hears(BUTTONS.filters, async (ctx) => {
-    const filters = await loadFilters(db, await hashOf(ctx));
-    await ctx.reply(FILTERS_INTRO, { ...html, reply_markup: filtersKeyboard(filters) });
+  // `/start caffe`: the coffee amounts in the chat (old links).
+  bot.command('start', async (ctx) => {
+    if (ctx.match === 'caffe') return tipMenu(ctx);
+    // Takes away the keyboard of the old versions, then adds the button to open the Mini App.
+    const msg = await ctx.replyWithRichMessage({ html: WELCOME }, { reply_markup: removeKeyboard });
+    if (openButton) await ctx.api.editMessageReplyMarkup(ctx.chat.id, msg.message_id, { reply_markup: openButton }).catch(() => {});
   });
 
-  // The location is used for this search only and never stored.
-  bot.on('message:location', (ctx) => showStation(ctx, ctx.msg.location.latitude, ctx.msg.location.longitude, 0, false));
+  // Buttons of the old fixed keyboard (and the Mini App opened from it, which sends data back):
+  // say where everything went and take the keyboard away.
+  const moved = (ctx: Context) => ctx.reply(MOVED, { ...html, reply_markup: removeKeyboard });
+  bot.hears(Object.values(BUTTONS), moved);
+  bot.on(['message:web_app_data', 'message:location'], moved);
 
   // Page = position of the search (rounded) and index in the list: arrows, "Annulla" and reports come back to it.
   const PAGE = '(-?\\d+\\.\\d+):(-?\\d+\\.\\d+):(\\d+)';
@@ -204,7 +180,7 @@ export function createBot(config: BotConfig): Bot {
     if (paid.currency !== 'XTR' || paid.invoice_payload !== TIP_PAYLOAD) return;
     const hash = await hashOf(ctx);
     await recordTip(db, hash, paid.telegram_payment_charge_id, paid.total_amount);
-    await ctx.reply(TIP.thanks, { reply_markup: kb(ctx) });
+    await ctx.reply(TIP.thanks);
     // Asked once, after the first coffee; hidden until they answer.
     if (!(await claimListingQuestion(db, hash))) return;
     const choices = new InlineKeyboard();
@@ -228,7 +204,7 @@ export function createBot(config: BotConfig): Bot {
     const day = (iso: string) => new Date(iso).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', timeZone: 'Europe/Rome' });
     const buttons = new InlineKeyboard();
     for (const t of tips) buttons.text(TIP.refundButton(t.amount, day(t.createdAt)), `rf:${t.id}`).row();
-    await ctx.reply(TIP.paySupport(tips.length), { ...html, reply_markup: tips.length ? buttons : kb(ctx) });
+    await ctx.reply(TIP.paySupport(tips.length), { ...html, ...(tips.length ? { reply_markup: buttons } : {}) });
   });
 
   // The Telegram id needed for the refund comes from this request: it is never stored.
@@ -249,7 +225,7 @@ export function createBot(config: BotConfig): Bot {
   });
 
   bot.on('callback_query', (ctx) => ctx.answerCallbackQuery());
-  bot.on('message', (ctx) => ctx.reply(USE_BUTTONS, { reply_markup: kb(ctx) }));
+  bot.on('message', (ctx) => ctx.reply(USE_APP, { ...html, ...(openButton ? { reply_markup: openButton } : {}) }));
 
   bot.catch((err) => {
     // No user data in logs: only the error.

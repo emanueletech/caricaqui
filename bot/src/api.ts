@@ -6,12 +6,14 @@ import { validateInitData } from './auth.ts';
 import { getStation } from './nearby.ts';
 import { addReport, currentStatuses, recentReports } from './reports.ts';
 import { isTipAmount } from './supporters.ts';
-import { loadFilters, saveFilters, touchUser, userHash } from './users.ts';
+import { loadFilters, loadStats, saveFilters, touchUser, userHash } from './users.ts';
 
 export interface ApiConfig {
   db: Db;
   botToken: string;
   userHashSalt: string;
+  /** Telegram id of the owner: statistics in the Mini App. */
+  adminId?: number;
   /** Stars invoice link for a coffee (createInvoiceLink). */
   tipInvoiceLink: (stars: number) => Promise<string>;
 }
@@ -57,8 +59,9 @@ export async function handleApi(req: Request, config: ApiConfig): Promise<Respon
   if (req.method === 'GET' && path === '/api/map') {
     const now = Date.now();
     const [filters, status, stations] = await Promise.all([loadFilters(db, hash), currentStatuses(db, now), mapStations(db, now)]);
+    const admin = config.adminId !== undefined && init.userId === config.adminId;
     // The snapshot is already JSON: spliced in, never parsed.
-    return json(`{"filters":${JSON.stringify(filters)},"status":${JSON.stringify(status)},"stations":${stations}}`);
+    return json(`{"admin":${admin},"filters":${JSON.stringify(filters)},"status":${JSON.stringify(status)},"stations":${stations}}`);
   }
 
   const station = path.match(/^\/api\/station\/(\d+)$/);
@@ -82,6 +85,11 @@ export async function handleApi(req: Request, config: ApiConfig): Promise<Respon
     const result = await addReport(db, id, hash, type);
     if (result !== 'ok') return json({ error: result }, 429);
     return json({ ok: true, ...(await stationDetail(db, id)) });
+  }
+
+  if (req.method === 'GET' && path === '/api/stats') {
+    if (config.adminId === undefined || init.userId !== config.adminId) return json({ error: 'forbidden' }, 403);
+    return json(await loadStats(db));
   }
 
   if (req.method === 'POST' && path === '/api/tip') {

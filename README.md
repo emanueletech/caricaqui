@@ -6,9 +6,9 @@
 [![License: AGPL-3.0 + attribution](https://img.shields.io/badge/license-AGPL--3.0%20%2B%20attribution-1FA37A)](NOTICE)
 [![Telegram](https://img.shields.io/badge/Telegram-@CaricaQuiBot-26A5E4?logo=telegram&logoColor=white)](https://t.me/CaricaQuiBot)
 
-**EN** · Carica Qui finds EV charging stations near you in Italy, with their status reported by the people who use them. Everything happens on Telegram, with buttons only: nothing to type, nothing to download.
+**EN** · Carica Qui finds EV charging stations near you in Italy, with their status reported by the people who use them. Everything happens in a Telegram Mini App: nothing to type, nothing to download.
 
-- Share your location and swipe through the nearest stations, one at a time
+- The nearest stations as soon as you open it, with their status
 - Distance, maximum power, plug types, operator and last reported status
 - A map of the whole of Italy in the Mini App, with stations coloured by status
 - Navigate with Apple Maps, Google Maps or Waze in one tap
@@ -16,9 +16,9 @@
 - Filters for power (AC, DC, HPC), plug (Type 2, CCS, CHAdeMO) and working stations only
 - Data from Open Charge Map and OpenStreetMap, refreshed every night
 
-**IT** · Carica Qui trova le colonnine di ricarica vicine a te in Italia, con lo stato segnalato da chi le usa. Tutto su Telegram, solo a tasti: niente da scrivere, niente da scaricare.
+**IT** · Carica Qui trova le colonnine di ricarica vicine a te in Italia, con lo stato segnalato da chi le usa. Tutto in una Mini App di Telegram: niente da scrivere, niente da scaricare.
 
-- Condividi la posizione e scorri le colonnine più vicine, una alla volta
+- Le colonnine più vicine appena la apri, con il loro stato
 - Distanza, potenza massima, prese, gestore e ultimo stato segnalato
 - Mappa di tutta Italia nella Mini App, con le colonnine colorate in base allo stato
 - Navigazione con Apple Maps, Google Maps o Waze in un tocco
@@ -39,11 +39,11 @@
 
 | | IT | EN |
 |---|---|---|
-| Start | Apri [@CaricaQuiBot](https://t.me/CaricaQuiBot) e tocca Avvia | Open [@CaricaQuiBot](https://t.me/CaricaQuiBot) and tap Start |
-| Nearby | Tocca `📍 Colonnine vicine`, condividi la posizione e scorri con ◀️ ▶️ | Tap `📍 Colonnine vicine`, share your location and move with ◀️ ▶️ |
-| Map | Tocca `🗺️ Mappa`: tocca un punto per dettagli, navigazione e segnalazione | Tap `🗺️ Mappa`: tap a point for details, directions and reports |
-| Report | Sotto la colonnina tocca `⚠️ Segnala` e scegli lo stato | Under the station tap `⚠️ Segnala` and pick its status |
-| Filters | `⚙️ Filtri`: tocca per attivare, poi `✅ Fatto` | `⚙️ Filtri`: tap to toggle, then `✅ Fatto` |
+| Start | Apri [@CaricaQuiBot](https://t.me/CaricaQuiBot) e tocca **Apri** | Open [@CaricaQuiBot](https://t.me/CaricaQuiBot) and tap **Apri** |
+| Nearby | In alto trovi le 5 colonnine più vicine (la posizione serve solo per la ricerca) | The 5 nearest stations are at the top (the location is used for the search only) |
+| Map | Tocca **Mappa**, poi un punto per dettagli, navigazione e segnalazione | Tap **Mappa**, then a point for details, directions and reports |
+| Report | Nella scheda della colonnina tocca **Segnala lo stato** e scegli | In the station card tap **Segnala lo stato** and pick one |
+| Filters | **Filtri**: potenza, prese e solo funzionanti, per mappa e vicine | **Filtri**: power, plugs and working only, for the map and nearby |
 
 A status is the latest report of the last 30 days; "occupied" expires after 2 hours. One report per person per station every 6 hours, at most 30 a day. / Lo stato è l'ultima segnalazione degli ultimi 30 giorni; "occupata" scade dopo 2 ore. Una segnalazione a persona per colonnina ogni 6 ore, al massimo 30 al giorno.
 
@@ -112,13 +112,14 @@ With a subset of sources or regions nothing is ever soft-deleted.
 
 ## Bot
 
-Buttons only: a fixed keyboard (`📍 Colonnine vicine` with `request_location`, `🗺️ Mappa`,
-`⚙️ Filtri`, `ℹ️ Aiuto`), no commands in the menu, `/start` shows the welcome. The nearest stations
-come from a bounding box on the lat/lon index (sorted by D1), then distance and filters in the Worker.
-The location is never stored; users are known only by a salted hash of their Telegram id.
+Everything happens in the Mini App: the chat has no keyboard and no commands in the menu. `/start`
+shows the welcome with the **Apri** button and takes away the keyboard of older versions; their
+buttons, and any other message, point to the Mini App. The buttons of station cards sent by older
+versions (arrows, directions, reports, filters) keep working. Users are known only by a salted hash
+of their Telegram id.
 
-Coffee in Telegram Stars: `ℹ️ Aiuto` links to `/start caffe`, the Mini App footer opens the same
-amounts. Payments are kept by user hash with their charge id; `/paysupport` (required by Telegram for
+Coffee in Telegram Stars: the Mini App opens the invoice (`/api/tip`), and old `/start caffe` links
+still show the amounts in the chat. Payments are kept by user hash with their charge id; `/paysupport` (required by Telegram for
 bots that take Stars, not in the menu) lists the person's coffees and refunds one with the id of that
 very request, so the Telegram id is never stored. `/supporters.json` publishes only the people who chose
 to be listed, without amounts, for the shared page on emanueletech.com.
@@ -134,7 +135,9 @@ npm run bot:poll   # long polling, forwards updates to the local Worker
 
 ## Mini App
 
-The map opens from `🗺️ Mappa` and from the menu button. Every API call (`/api/*` on the bot
+The home shows the nearest stations (computed on the device from the map list, the location is
+never sent), the map, the filters, the coffee in Stars and a short guide; the statistics page is
+for the admin only (`/api/stats`). It opens from the **Apri** button and from the menu button. Every API call (`/api/*` on the bot
 Worker) carries Telegram's signed `initData`, checked with HMAC before anything else. The station
 list comes from the nightly snapshot; statuses, details and reports are live.
 
@@ -182,20 +185,20 @@ The data is not covered by this project's license. / I dati non sono coperti dal
 
 <a href="https://emanueletech.com/sostenitori"><img src="https://emanueletech.com/supporters.svg" alt="Sostenitori di Pari e Carica Qui" width="720"></a>
 
-Carica Qui is free. If it helps you, buy it a coffee in Telegram Stars from **ℹ️ Aiuto** in the bot or from the Mini App footer. Only supporters who choose to be listed appear here, and amounts are never shown.
+Carica Qui is free. If it helps you, buy it a coffee in Telegram Stars from **Offri un caffè** in the Mini App. Only supporters who choose to be listed appear here, and amounts are never shown.
 
-Carica Qui è gratis. Se ti è utile, offrigli un caffè in Stelle da **ℹ️ Aiuto** nel bot o dal fondo della Mini App. Qui compare solo chi lo sceglie, e gli importi non vengono mai mostrati.
+Carica Qui è gratis. Se ti è utile, offrigli un caffè in Stelle da **Offri un caffè** nella Mini App. Qui compare solo chi lo sceglie, e gli importi non vengono mai mostrati.
 
 ## Licenza / License
 
 GNU AGPL v3 with an attribution term: every copy, including hosted ones, must keep the
-"creato da Emanuele Tech" credits visible in the bot's welcome and ℹ️ Aiuto messages and in the
-Mini App footer, and must publish its source. To remove the credits you need a
+"creato da Emanuele Tech" credits visible in the bot's welcome message and in the Mini App
+footer, and must publish its source. To remove the credits you need a
 [commercial license](COMMERCIAL.md). See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 GNU AGPL v3 con un termine di attribuzione: ogni copia, anche ospitata su un server, deve
-lasciare visibili i crediti "creato da Emanuele Tech" nel messaggio di benvenuto e in ℹ️ Aiuto del
-bot e nel footer della Mini App, e deve pubblicare il proprio codice. Per toglierli serve una
+lasciare visibili i crediti "creato da Emanuele Tech" nel messaggio di benvenuto del bot e nel
+footer della Mini App, e deve pubblicare il proprio codice. Per toglierli serve una
 [licenza commerciale](COMMERCIAL.md).
 
 <sub>Carica Qui is not affiliated with Telegram, Open Charge Map, OpenStreetMap or any charging network. Names and logos belong to their respective owners. / Carica Qui non è affiliato a Telegram, Open Charge Map, OpenStreetMap né ad alcun gestore di ricarica.</sub>

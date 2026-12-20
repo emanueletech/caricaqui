@@ -13,14 +13,14 @@ async function initData(userId = 42, authDate = Math.floor(Date.now() / 1000)) {
   return signInitData({ auth_date: String(authDate), user: JSON.stringify({ id: userId, first_name: 'T' }) }, TOKEN);
 }
 
-async function call(method: string, path: string, body?: unknown, auth?: string) {
+async function call(method: string, path: string, body?: unknown, auth?: string, adminId?: number) {
   const res = await handleApi(
     new Request(`https://x${path}`, {
       method,
       headers: { Authorization: auth ?? `tma ${await initData()}` },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
-    { db, botToken: TOKEN, userHashSalt: 'salt', tipInvoiceLink: async (stars) => `https://t.me/$invoice-${stars}` },
+    { db, botToken: TOKEN, userHashSalt: 'salt', adminId, tipInvoiceLink: async (stars) => `https://t.me/$invoice-${stars}` },
   );
   return { status: res.status, body: (await res.json()) as Record<string, any> };
 }
@@ -72,6 +72,16 @@ describe('handleApi', () => {
     expect(body.stations).toEqual([[7, 45.12346, 9.76543, 150, 'c150,t']]);
     expect(body.status).toEqual([[7, 'broken', expect.any(String)]]);
     expect(body.filters).toEqual({ power: [], connectors: [], onlyWorking: false });
+    expect(body.admin).toBe(false);
+  });
+
+  it('serves the statistics to the admin only', async () => {
+    expect((await call('GET', '/api/map', undefined, undefined, 42)).body.admin).toBe(true);
+    const { status, body } = await call('GET', '/api/stats', undefined, undefined, 42);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ users: 1, reports: 0, tips: 0, stars: 0 }); // the admin, counted by the request itself
+    expect((await call('GET', '/api/stats', undefined, undefined, 7)).status).toBe(403);
+    expect((await call('GET', '/api/stats')).status).toBe(403);
   });
 
   it('returns details and history, and records reports with the bot limits', async () => {

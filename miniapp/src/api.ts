@@ -2,6 +2,7 @@
 import type { MapStation } from '../../shared/map.ts';
 import type { Filters, LastReport, ReportType } from '../../shared/stations.ts';
 import type { NearbyStation } from '../../bot/src/nearby.ts';
+import type { Stats } from '../../bot/src/users.ts';
 import { tg } from './tg.ts';
 
 export type Station = Omit<NearbyStation, 'distanceM'>;
@@ -10,6 +11,7 @@ export interface StationDetail {
   history: LastReport[];
 }
 export interface MapData {
+  admin: boolean;
   filters: Filters;
   status: [number, ReportType, string][];
   stations: MapStation[];
@@ -41,4 +43,5 @@ export const api = {
   saveFilters: (f: Filters) => call<{ filters: Filters }>('PUT', '/api/filters', f),
   report: (id: number, type: ReportType) => call<StationDetail & { ok: true }>('POST', '/api/report', { id, type }),
   tip: (stars: number) => call<{ url: string }>('POST', '/api/tip', { stars }),
+  stats: () => call<Stats>('GET', '/api/stats'),
 };

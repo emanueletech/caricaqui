@@ -25,7 +25,7 @@ await call('setWebhook', { url: webhookUrl, secret_token: WEBHOOK_SECRET, allowe
 // Buttons only: no commands in the menu (/start keeps working).
 await call('setMyCommands', { commands: [] });
 await call('setChatMenuButton', {
-  menu_button: miniAppUrl ? { type: 'web_app', text: 'Mappa', web_app: { url: miniAppUrl } } : { type: 'default' },
+  menu_button: miniAppUrl ? { type: 'web_app', text: 'Apri', web_app: { url: miniAppUrl } } : { type: 'default' },
 });
 
 export {};

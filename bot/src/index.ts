@@ -30,7 +30,7 @@ export default {
       apiDb ??= bindingDb(env.DB);
       const tipInvoiceLink = (stars: number) =>
         new Api(env.BOT_TOKEN).createInvoiceLink(TIP.title, TIP.description, TIP_PAYLOAD, '', 'XTR', [{ label: TIP.title, amount: stars }]);
-      return handleApi(req, { db: apiDb, botToken: env.BOT_TOKEN, userHashSalt: env.USER_HASH_SALT, tipInvoiceLink });
+      return handleApi(req, { db: apiDb, botToken: env.BOT_TOKEN, userHashSalt: env.USER_HASH_SALT, adminId: adminId(env), tipInvoiceLink });
     }
     // Public list for the shared supporters page (emanueletech.com/sostenitori): names only, no amounts.
     if (req.method === 'GET' && url.pathname === '/supporters.json') {
