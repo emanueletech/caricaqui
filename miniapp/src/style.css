@@ -73,7 +73,9 @@ button {
   display: flex;
   gap: 6px;
   overflow-x: auto;
-  padding: 0 calc(10px + var(--side)) 4px calc(10px + var(--side));
+  /* The row stops at each side's own inset (system icons beside it on some phones). */
+  margin: 0 var(--right) 0 var(--left);
+  padding: 0 10px 4px;
   scrollbar-width: none;
   pointer-events: auto;
 }
