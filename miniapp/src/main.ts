@@ -188,7 +188,10 @@ function drawChips() {
 // --- Station sheet ------------------------------------------------------------------------------------
 
 const sheet = $('#sheet');
+// A sub-menu of the sheet (Naviga, Segnala) pushed over the station view; Back pops it.
+let popSheet: (() => void) | null = null;
 const closeSheet = () => {
+  popSheet = null;
   sheet.classList.remove('open');
   updateBack();
 };
@@ -225,10 +228,21 @@ function drawStation({ station: s, history }: StationDetail) {
   const t = s.last?.type ?? 'unknown';
   info.push(row({ icon: STATUS_ICON[t], tint: tint(t), title: s.last ? plain(STATUS[s.last.type]) : 'Nessuna segnalazione', sub: s.last ? formatAge(s.last.at) : 'Negli ultimi 30 giorni' }));
 
-  const more = el('div', 'extra');
+  const view = el('div', 'view');
+  let main: HTMLElement[] = [];
+  const swap = (children: HTMLElement[], cls: string) => {
+    view.replaceChildren(...children);
+    view.className = `view ${cls}`;
+    sheet.scrollTop = 0;
+  };
   const show = (caption: string, ...rows: HTMLElement[]) => {
-    more.replaceChildren(el('h3', 'caption', caption), group(...rows));
-    more.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    swap([el('h3', 'caption', caption), group(...rows)], 'push');
+    popSheet = () => {
+      popSheet = null;
+      swap(main, 'pop');
+      updateBack();
+    };
+    updateBack();
   };
   const links = navigationLinks(s.lat, s.lon);
   const actions = group(
@@ -254,7 +268,11 @@ function drawStation({ station: s, history }: StationDetail) {
     past.push(el('h3', 'caption', 'Ultime segnalazioni'), group(...history.map((r) =>
       row({ icon: STATUS_ICON[r.type], tint: tint(r.type), title: plain(STATUS[r.type]), value: formatAge(r.at), valueColor: 'var(--sub)' }))));
   }
-  body.replaceChildren(...head, group(...info), actions, more, ...past);
+  main = [group(...info), actions, ...past];
+  popSheet = null;
+  view.replaceChildren(...main);
+  view.className = 'view';
+  body.replaceChildren(...head, view);
 }
 
 async function sendReport(id: number, type: ReportType) {
@@ -289,7 +307,8 @@ function go(to: typeof screen) {
   updateBack();
 }
 tg.BackButton.onClick(() => {
-  if (sheet.classList.contains('open')) closeSheet();
+  if (popSheet) popSheet();
+  else if (sheet.classList.contains('open')) closeSheet();
   else go('home');
 });
 

@@ -610,11 +610,10 @@ button.row:active,
   width: 22px;
   height: 22px;
 }
-#sheet .group + .group,
-#sheet .extra {
+#sheet .group + .group {
   margin-top: 12px;
 }
-#sheet .extra:empty {
+#sheet .view:empty {
   display: none;
 }
 #sheet h3.caption {
@@ -625,11 +624,67 @@ button.row:active,
 }
 
 /* Wide screens (tablets, unfolded phones): content in a centred column, like Telegram's own apps. */
+/* Sub-menus of the sheet slide in like Telegram's own menus. */
+#sheet .view.push {
+  animation: push 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#sheet .view.pop {
+  animation: pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes push {
+  from {
+    opacity: 0;
+    transform: translateX(40%);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateX(-40%);
+  }
+}
+#sheet {
+  overflow-x: hidden;
+}
+
+/* Wide screens (unfolded phones, tablets): a wider column and larger rows. */
 @media (min-width: 700px) {
   #home-body,
   #page > :not(.hero) {
-    margin-left: max(calc(14px + var(--side)), calc(50% - 320px));
-    margin-right: max(calc(14px + var(--side)), calc(50% - 320px));
+    margin-left: max(calc(14px + var(--side)), calc(50% - 420px));
+    margin-right: max(calc(14px + var(--side)), calc(50% - 420px));
+  }
+  #home,
+  #page,
+  #sheet {
+    font-size: 17px;
+  }
+  .row {
+    min-height: 60px;
+    gap: 16px;
+    padding: 12px 18px;
+  }
+  .row + .row {
+    background-position: 70px 0;
+    background-size: calc(100% - 70px) 0.5px;
+  }
+  .ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+  .ico .i {
+    width: 22px;
+    height: 22px;
+  }
+  .row .sub {
+    font-size: 15px;
+  }
+  .row .value {
+    font-size: 16px;
+  }
+  #sheet h2 {
+    font-size: 24px;
   }
   .hero > p {
     max-width: 520px;
@@ -637,7 +692,7 @@ button.row:active,
     margin-right: auto;
   }
   #sheet {
-    left: max(0px, calc(50% - 340px));
-    right: max(0px, calc(50% - 340px));
+    left: max(0px, calc(50% - 440px));
+    right: max(0px, calc(50% - 440px));
   }
 }
