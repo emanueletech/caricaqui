@@ -82,3 +82,9 @@ export async function loadStats(db: Db, now = new Date()): Promise<Stats> {
   );
   return row;
 }
+
+/** Whether the user first used the bot before `iso`. */
+export async function knownBefore(db: Db, hash: string, iso: string): Promise<boolean> {
+  const rows = await db.all(db.prepare('SELECT 1 FROM users WHERE user_hash = ? AND created_at < ?').bind(hash, iso));
+  return rows.length > 0;
+}

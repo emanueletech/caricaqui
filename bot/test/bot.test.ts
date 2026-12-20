@@ -80,11 +80,17 @@ beforeEach(() => {
 
 describe('bot', () => {
   it('answers /start with the welcome and the credits, takes the old keyboard away and adds the Open button', async () => {
-    await withApp().handleUpdate(message({ text: '/start', entities: [{ type: 'bot_command', offset: 0, length: 6 }] }));
+    const start = message({ text: '/start', entities: [{ type: 'bot_command', offset: 0, length: 6 }] });
+    await withApp().handleUpdate(start);
+    expect(calls.map((c) => c.method)).toEqual(['sendRichMessage']); // a new user never had the keyboard
+    expect(rich(calls[0])).toContain('<footer>Creato da <b>Emanuele Tech</b>');
+    expect(calls[0].payload.reply_markup).toEqual(OPEN);
+
+    db.raw.prepare("UPDATE users SET created_at = '2026-12-01T00:00:00Z'").run();
+    calls = [];
+    await withApp().handleUpdate({ ...start, update_id: ++updateId });
     expect(calls.map((c) => c.method)).toEqual(['sendMessage', 'deleteMessage', 'sendRichMessage']);
     expect(calls[0].payload.reply_markup).toEqual({ remove_keyboard: true });
-    expect(rich(calls[2])).toContain('<footer>Creato da <b>Emanuele Tech</b>');
-    expect(calls[2].payload.reply_markup).toEqual(OPEN);
   });
 
   it('answers the buttons of the old keyboard by taking it away', async () => {

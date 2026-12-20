@@ -12,7 +12,10 @@ import { addReport, REPORT_CODES } from './reports.ts';
 import {
   claimListingQuestion, isTipAmount, markRefunded, recordTip, refundableTip, refundableTips, setListing, TIP_AMOUNTS, TIP_PAYLOAD,
 } from './supporters.ts';
-import { loadFilters, saveFilters, touchUser, userHash } from './users.ts';
+import { knownBefore, loadFilters, saveFilters, touchUser, userHash } from './users.ts';
+
+/** Deploy of the version without the fixed keyboard. */
+const KEYBOARD_REMOVED_AT = '2026-12-20T22:17:20Z';
 
 export interface BotConfig {
   token: string;
@@ -92,8 +95,11 @@ export function createBot(config: BotConfig): Bot {
     if (ctx.match === 'caffe') return tipMenu(ctx);
     // Only a message can take away the keyboard of older versions, and a message can't carry both
     // that and an inline button: a short-lived one does it, then the welcome comes with the button.
-    const gone = await ctx.reply('⚡', { reply_markup: removeKeyboard });
-    await ctx.api.deleteMessage(ctx.chat.id, gone.message_id).catch(() => {});
+    // Only people who used the bot before the keyboard went away can still have it.
+    if (await knownBefore(db, await hashOf(ctx), KEYBOARD_REMOVED_AT)) {
+      const gone = await ctx.reply('⚡', { reply_markup: removeKeyboard });
+      await ctx.api.deleteMessage(ctx.chat.id, gone.message_id).catch(() => {});
+    }
     await ctx.replyWithRichMessage({ html: WELCOME }, openButton ? { reply_markup: openButton } : {});
   });
 
