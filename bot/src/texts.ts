@@ -35,7 +35,7 @@ export const HELP = `<h2>ℹ️ Come funziona</h2>
 <h4>🗺️ Mappa</h4>
 <p>Le colonnine di tutta Italia: tocca un punto per vedere i dettagli, navigare o segnalare. Il colore indica l'ultimo stato: verde funziona, rosso guasta o mai attivata, giallo occupata, grigio nessuna segnalazione.</p>
 <h4>🧭 Naviga</h4>
-<p>Apri il percorso in Apple Maps, Google Maps o Waze.</p>
+<p>Apri il percorso in Apple Maps, Google Maps o Waze. Con una Tesla: apri Google Maps, tocca <b>Condividi</b> e scegli l'app Tesla per mandare la destinazione all'auto.</p>
 <h4>⚠️ Segnala</h4>
 <p>Dicci se una colonnina funziona, è guasta, non è mai stata attivata o è occupata da un'auto che non ricarica. Le segnalazioni sono anonime; puoi segnalare la stessa colonnina una volta ogni 6 ore.</p>
 <h4>⚙️ Filtri</h4>
