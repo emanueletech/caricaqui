@@ -12,6 +12,8 @@ import { goldStar, icon, type IconName } from './icons.ts';
 import { mascot, sparkles } from './mascot.ts';
 import { tg } from './tg.ts';
 
+const REPO = 'https://github.com/emanueletech/caricaqui';
+
 export interface Point {
   id: number;
   lat: number;
@@ -216,7 +218,13 @@ export function renderHome(app: App): void {
     tile('info', TINT.teal, 'Come funziona', () => app.openPage((p) => helpPage(p))),
   );
 
-  const parts: HTMLElement[] = [main, el('h3', 'caption', 'Vicino a te'), near, tiles];
+  const issue = (template: string) => () => tg.openLink(`${REPO}/issues/new?template=${template}`);
+  const feedback = group(
+    row({ icon: 'bug', tint: TINT.red, title: 'Segnala un problema', sub: "Qualcosa nell'app non va", onClick: issue('bug.yml') }),
+    row({ icon: 'bulb', tint: TINT.violet, title: "Proponi un'idea", sub: 'Una funzione che ti servirebbe', onClick: issue('idea.yml') }),
+  );
+
+  const parts: HTMLElement[] = [main, el('h3', 'caption', 'Vicino a te'), near, tiles, el('h3', 'caption', 'Su GitHub, con un account gratuito'), feedback];
   if (app.admin()) parts.push(group(row({ icon: 'chart', tint: TINT.violet, title: 'Statistiche', sub: 'Solo per te', onClick: () => app.openPage((p) => statsPage(p)) })));
   parts.push(footer());
   body.replaceChildren(...parts);

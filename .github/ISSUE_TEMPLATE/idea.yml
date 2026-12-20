@@ -1,0 +1,19 @@
+name: Proponi un'idea
+description: Una funzione nuova o un miglioramento per Carica Qui.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Prima di scrivere dai un'occhiata alle idee già aperte, magari c'è già. Le issue sono pubbliche.
+  - type: textarea
+    id: idea
+    attributes:
+      label: L'idea
+      description: Cosa vorresti poter fare.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: A cosa ti servirebbe
+      description: In quale situazione la useresti.

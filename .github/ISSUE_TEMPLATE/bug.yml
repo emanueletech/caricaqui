@@ -1,0 +1,34 @@
+name: Segnala un problema
+description: Qualcosa nel bot o nella Mini App non funziona come dovrebbe.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie! Per dire se una colonnina funziona usa **Segnala lo stato** nella Mini App: qui solo i problemi dell'app.
+        Non scrivere dati personali: le issue sono pubbliche.
+  - type: textarea
+    id: what
+    attributes:
+      label: Cosa è successo
+      description: Cosa hai fatto e cosa ti aspettavi invece.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Come ripeterlo
+      placeholder: |
+        1. Apri la Mappa
+        2. Tocca una colonnina
+        3. ...
+  - type: input
+    id: device
+    attributes:
+      label: Telefono e app
+      placeholder: es. iPhone 15, Telegram 12.2
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Schermate
+      description: Trascina qui le immagini, se aiutano.
