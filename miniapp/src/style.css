@@ -621,3 +621,21 @@ button.row:active,
 #sheet .row .title {
   white-space: normal;
 }
+
+/* Wide screens (tablets, unfolded phones): content in a centred column, like Telegram's own apps. */
+@media (min-width: 700px) {
+  #home-body,
+  #page > :not(.hero) {
+    margin-left: max(calc(14px + var(--left)), calc(50% - 320px));
+    margin-right: max(calc(14px + var(--right)), calc(50% - 320px));
+  }
+  .hero > p {
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  #sheet {
+    left: max(0px, calc(50% - 340px));
+    right: max(0px, calc(50% - 340px));
+  }
+}
