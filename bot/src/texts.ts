@@ -51,8 +51,8 @@ export const HELP = `<h2>ℹ️ Come funziona</h2>
 <footer>${CREDITS}</footer>`;
 
 export const USE_BUTTONS = 'Usa i tasti qui sotto 👇';
-export const MAP_OPEN = '🗺️ Ho aggiornato i tasti: ora 🗺️ Mappa apre direttamente la mappa.';
-export const MAP_OPEN_HINT = 'Oppure aprila da qui 👇';
+export const MAP_OPEN = '🗺️ Tocca qui sotto per aprire la mappa. La trovi anche nel tasto <b>Mappa</b> accanto al campo di testo.';
+export const KEYBOARD_UPDATED = 'Ho aggiornato i tasti 👇';
 export const MAP_OPEN_BUTTON = '🗺️ Apri la mappa';
 export const MAP_SOON = '🗺️ La mappa arriva presto. Intanto usa 📍 <b>Colonnine vicine</b>.';
 export const FILTERS_INTRO = '⚙️ <b>Filtri</b>\nTocca per attivare o disattivare, poi premi <b>Fatto</b>. Valgono per le ricerche e per la mappa.';

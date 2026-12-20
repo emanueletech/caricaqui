@@ -71,20 +71,21 @@ describe('bot', () => {
     expect(kb.keyboard[1].map((b) => b.text)).toEqual(['🗺️ Mappa', '⚙️ Filtri', 'ℹ️ Aiuto']);
   });
 
-  it('opens the Mini App from the map button when a URL is configured', () => {
-    const kb = mainKeyboard('https://example.org/app');
-    expect(kb.keyboard[1][0]).toEqual({ text: '🗺️ Mappa', web_app: { url: 'https://example.org/app' } });
-  });
-  it('answers the old text map button with the Mini App', async () => {
+  it('answers the map button with an inline Mini App button, which gets initData', async () => {
     const b = createBot({ token: 'x', db, userHashSalt: 'salt', botInfo: BOT_INFO as never, miniAppUrl: 'https://example.org/app' });
     b.api.config.use(async (_prev, method, payload) => {
       calls.push({ method, payload: payload as Record<string, unknown> });
       return { ok: true, result: true } as never;
     });
+    const inline = { inline_keyboard: [[{ text: '🗺️ Apri la mappa', web_app: { url: 'https://example.org/app' } }]] };
+    expect(mainKeyboard().keyboard[1][0]).toEqual({ text: '🗺️ Mappa' });
     await b.handleUpdate(message({ text: '🗺️ Mappa' }));
-    expect(calls.map((c) => c.method)).toEqual(['sendMessage', 'sendMessage']);
-    expect((calls[0].payload.reply_markup as { keyboard: unknown[][] }).keyboard[1][0]).toEqual({ text: '🗺️ Mappa', web_app: { url: 'https://example.org/app' } });
-    expect(calls[1].payload.reply_markup).toEqual({ inline_keyboard: [[{ text: '🗺️ Apri la mappa', web_app: { url: 'https://example.org/app' } }]] });
+    expect(calls.map((c) => c.payload.reply_markup)).toEqual([inline]);
+    // From an old web_app keyboard button the Mini App sends data back: new keyboard, then the button.
+    calls = [];
+    await b.handleUpdate(message({ web_app_data: { data: 'open_map', button_text: '🗺️ Mappa' } }));
+    expect((calls[0].payload.reply_markup as { keyboard: unknown[][] }).keyboard[1][0]).toEqual({ text: '🗺️ Mappa' });
+    expect(calls[1].payload.reply_markup).toEqual(inline);
   });
 
   it('points free text to the buttons and ignores groups', async () => {

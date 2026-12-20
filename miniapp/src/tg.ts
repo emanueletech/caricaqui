@@ -12,6 +12,7 @@ export interface WebApp {
   disableVerticalSwipes?(): void;
   isVersionAtLeast(v: string): boolean;
   openLink(url: string): void;
+  sendData(data: string): void;
   showAlert(message: string): void;
   onEvent(event: 'themeChanged', cb: () => void): void;
   BackButton: { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void };

@@ -125,16 +125,18 @@ map.on('moveend', render);
 // --- My position --------------------------------------------------------------------------------------
 
 let me: L.CircleMarker | undefined;
-$('#locate').addEventListener('click', async () => {
+/** Never stored: the position only moves the map. */
+async function centerOnMe(quiet: boolean) {
   const btn = $<HTMLButtonElement>('#locate');
   btn.disabled = true;
   const pos = await locate();
   btn.disabled = false;
-  if (!pos) return tg.showAlert('Non riesco a leggere la tua posizione. Controlla i permessi di Telegram.');
+  if (!pos) return quiet || tg.showAlert('Non riesco a leggere la tua posizione. Controlla i permessi di Telegram.');
   me ??= L.circleMarker(pos, { radius: 9, weight: 3, color: '#fff', fillColor: '#2481cc', fillOpacity: 1, interactive: false });
   me.setLatLng(pos).addTo(map);
   map.flyTo(pos, Math.max(map.getZoom(), 14));
-});
+}
+$('#locate').addEventListener('click', () => centerOnMe(false));
 
 // --- Filters ------------------------------------------------------------------------------------------
 
@@ -274,6 +276,16 @@ async function sendReport(id: number, type: ReportType) {
 // --- Start --------------------------------------------------------------------------------------------
 
 async function start() {
+  // Opened from a reply keyboard button (old keyboards): no initData, so the API cannot know the
+  // user. Ask the bot for an inline button instead; this closes the Mini App.
+  if (!tg.initData) {
+    $('#count').textContent = 'Apri la mappa dal tasto Mappa del bot';
+    try {
+      tg.sendData('open_map');
+    } catch {}
+    return;
+  }
+  centerOnMe(true);
   try {
     const data = await api.map();
     filters = data.filters;
