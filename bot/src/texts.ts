@@ -31,7 +31,8 @@ export const WELCOME = `<h2>⚡ Benvenuto in Carica Qui!</h2>
 </ul>
 <footer>${CREDITS}</footer>`;
 
-export const HELP = `<h2>ℹ️ Come funziona</h2>
+/** The coffee link is a deep link to this bot (`/start caffe`). */
+export const formatHelp = (botUsername: string) => `<h2>ℹ️ Come funziona</h2>
 <h4>📍 Colonnine vicine</h4>
 <p>Tocca il tasto e condividi la posizione: ricevi la colonnina più vicina che rispetta i tuoi filtri, con distanza, potenza, prese e ultimo stato segnalato. Con ◀️ ▶️ passi alle altre, in ordine di distanza.</p>
 <h4>🗺️ Mappa</h4>
@@ -50,9 +51,36 @@ export const HELP = `<h2>ℹ️ Come funziona</h2>
 <p>✅ Funziona · 🟠 Funziona in parte · ❌ Guasta · ⏳ Mai attivata · 🚗 Occupata · ❔ Nessuna segnalazione negli ultimi 30 giorni</p>
 <h4>➕ Manca una colonnina?</h4>
 <p>Aggiungila su <a href="https://map.openchargemap.io">Open Charge Map</a>: con l'aggiornamento della notte compare anche qui.</p>
+<h4>☕ Offri un caffè</h4>
+<p>Carica Qui è gratis e senza pubblicità. Se ti è utile, <a href="https://t.me/${botUsername}?start=caffe">offrigli un caffè</a> in Stelle di Telegram: è una donazione volontaria e non dà vantaggi in cambio. Per un problema con un pagamento scrivi /paysupport.</p>
 <blockquote>🔒 La posizione serve solo per la ricerca e non viene salvata. Gli utenti attivi si contano in forma anonima.</blockquote>
 <footer>${DATA_CREDITS}</footer>
 <footer>${CREDITS}</footer>`;
+
+export const TIP = {
+  intro:
+    '☕ <b>Offri un caffè a Carica Qui</b>\nCarica Qui è gratis e senza pubblicità. Se ti è utile, puoi offrirgli un caffè in Stelle di Telegram: ' +
+    'è una donazione volontaria e non dà vantaggi in cambio.\n\nQuante Stelle?',
+  amount: (stars: number) => `${stars} ⭐`,
+  title: 'Un caffè per Carica Qui',
+  description: 'Grazie! Carica Qui resta gratis per tutti anche grazie a te.',
+  refused: 'Questo pagamento non è più valido. Riprova da ℹ️ Aiuto.',
+  thanks: '☕ Grazie del caffè! Carica Qui resta gratis per tutti anche grazie a te.',
+  listingAsk: 'Vuoi comparire nella pagina pubblica dei sostenitori? Gli importi non vengono mai mostrati.',
+  listingUsername: (handle: string) => `Sì, come @${handle}`,
+  listingName: (name: string) => `Sì, come ${name}`,
+  listingNo: 'No, grazie',
+  listingSaved: (shown: boolean) => (shown ? 'Fatto: comparirai tra i sostenitori.' : 'Ok, non comparirai.'),
+  paySupport: (tips: number) =>
+    '💳 <b>Assistenza pagamenti</b>\n' +
+    (tips
+      ? 'Se hai offerto un caffè per errore, tocca qui sotto e ti restituisco le Stelle.'
+      : 'Non risultano caffè da rimborsare.') +
+    '\nPer altro scrivimi su <a href="https://www.instagram.com/emanuele_tech">Instagram</a>.',
+  refundButton: (stars: number, date: string) => `↩️ Restituisci ${stars} ⭐ del ${date}`,
+  refunded: (stars: number) => `↩️ Ti ho restituito ${stars} Stelle.`,
+  refundFailed: 'Non sono riuscito a fare il rimborso. Scrivimi su Instagram.',
+} as const;
 
 export const USE_BUTTONS = 'Usa i tasti qui sotto 👇';
 export const MAP_OPEN = '🗺️ Tocca qui sotto per aprire la mappa. La trovi anche nel tasto <b>Mappa</b> accanto al campo di testo.';
@@ -231,6 +259,7 @@ export function formatStats(s: Stats, title = '📊 <b>Statistiche</b>'): string
     `👥 Utenti: <b>${n(s.users)}</b> (+${n(s.newUsers7)} negli ultimi 7 giorni)`,
     `🟢 Attivi oggi: <b>${n(s.active1)}</b> · 7 giorni: <b>${n(s.active7)}</b> · 30 giorni: <b>${n(s.active30)}</b>`,
     `⚠️ Segnalazioni: <b>${n(s.reports)}</b> (+${n(s.reports7)} negli ultimi 7 giorni)`,
+    `☕ Caffè: <b>${n(s.tips)}</b> (${n(s.stars)} ⭐)`,
     '<i>Utenti attivi contati dal 20/12/2026.</i>',
   ].join('\n');
 }

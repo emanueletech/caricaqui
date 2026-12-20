@@ -20,7 +20,7 @@ async function call(method: string, path: string, body?: unknown, auth?: string)
       headers: { Authorization: auth ?? `tma ${await initData()}` },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
-    { db, botToken: TOKEN, userHashSalt: 'salt' },
+    { db, botToken: TOKEN, userHashSalt: 'salt', tipInvoiceLink: async (stars) => `https://t.me/$invoice-${stars}` },
   );
   return { status: res.status, body: (await res.json()) as Record<string, any> };
 }
@@ -92,5 +92,11 @@ describe('handleApi', () => {
     const saved = await call('PUT', '/api/filters', { power: ['dc', 'x'], connectors: ['ccs'], onlyWorking: true });
     expect(saved.body.filters).toEqual({ power: ['dc'], connectors: ['ccs'], onlyWorking: true });
     expect(db.raw.prepare('SELECT filters FROM users').all()).toHaveLength(1);
+  });
+
+  it('creates a coffee invoice only for the offered amounts', async () => {
+    expect((await call('POST', '/api/tip', { stars: 100 })).body).toEqual({ url: 'https://t.me/$invoice-100' });
+    expect((await call('POST', '/api/tip', { stars: 1 })).status).toBe(400);
+    expect((await call('POST', '/api/tip', { stars: 100 }, '')).status).toBe(401);
   });
 });

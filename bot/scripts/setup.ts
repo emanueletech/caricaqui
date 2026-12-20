@@ -21,7 +21,7 @@ async function call(method: string, body: unknown) {
   if (!data.ok) process.exit(1);
 }
 
-await call('setWebhook', { url: webhookUrl, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query'] });
+await call('setWebhook', { url: webhookUrl, secret_token: WEBHOOK_SECRET, allowed_updates: ['message', 'callback_query', 'pre_checkout_query'] });
 // Buttons only: no commands in the menu (/start keeps working).
 await call('setMyCommands', { commands: [] });
 await call('setChatMenuButton', {

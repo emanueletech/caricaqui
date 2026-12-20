@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { LocalDb } from '../../shared/d1-local.ts';
 import { createBot, mainKeyboard, toggleFilter } from '../src/bot.ts';
 import { loadStats, romeDay, touchUser } from '../src/users.ts';
+import { publicSupporters } from '../src/supporters.ts';
 import { NO_FILTERS } from '../../shared/stations.ts';
 
 const USER = { id: 42, is_bot: false, first_name: 'Test' };
@@ -292,6 +293,78 @@ describe('statistics', () => {
       db.raw.prepare("INSERT INTO reports (station_id, user_hash, type, created_at) VALUES (1, ?, 'working', ?)").run(user, day(d).toISOString());
     }
     expect(romeDay(now)).toBe('2026-12-21');
-    expect(await loadStats(db, now)).toEqual({ users: 4, newUsers7: 2, active1: 1, active7: 2, active30: 3, reports: 2, reports7: 1 });
+    expect(await loadStats(db, now)).toEqual({ users: 4, newUsers7: 2, active1: 1, active7: 2, active30: 3, reports: 2, reports7: 1, tips: 0, stars: 0 });
+  });
+});
+
+describe('coffee in Stars', () => {
+  const command = (text: string) => message({ text, entities: [{ type: 'bot_command', offset: 0, length: text.split(' ')[0].length }] });
+  const preCheckout = (amount: number, payload = 'tip'): Update =>
+    ({ update_id: ++updateId, pre_checkout_query: { id: 'q', from: USER, currency: 'XTR', total_amount: amount, invoice_payload: payload } }) as Update;
+  const paid = (amount: number, charge: string, from: Record<string, unknown> = USER) =>
+    ({
+      update_id: ++updateId,
+      message: {
+        message_id: updateId, date: 0, chat: CHAT, from,
+        successful_payment: { currency: 'XTR', total_amount: amount, invoice_payload: 'tip', telegram_payment_charge_id: charge, provider_payment_charge_id: '' },
+      },
+    }) as unknown as Update;
+
+  it('links the coffee from the help and offers the amounts', async () => {
+    await bot().handleUpdate(message({ text: 'ℹ️ Aiuto' }));
+    expect(rich(calls[0])).toContain('href="https://t.me/CaricaQuiBot?start=caffe"');
+    calls = [];
+    await bot().handleUpdate(command('/start caffe'));
+    const kb = calls[0].payload.reply_markup as { inline_keyboard: Array<Array<{ text: string; callback_data: string }>> };
+    expect(kb.inline_keyboard[0].map((b) => b.callback_data)).toEqual(['tip:50', 'tip:100', 'tip:250', 'tip:500']);
+    calls = [];
+    await bot().handleUpdate(callback('tip:100'));
+    const invoice = calls.find((c) => c.method === 'sendInvoice')!;
+    expect(invoice.payload).toMatchObject({ currency: 'XTR', payload: 'tip', prices: [{ label: 'Un caffè per Carica Qui', amount: 100 }] });
+    calls = [];
+    await bot().handleUpdate(callback('tip:7'));
+    expect(calls.some((c) => c.method === 'sendInvoice')).toBe(false);
+  });
+
+  it('accepts only coffee payments at checkout', async () => {
+    await bot().handleUpdate(preCheckout(250));
+    expect(calls[0]).toMatchObject({ method: 'answerPreCheckoutQuery', payload: { ok: true } });
+    calls = [];
+    await bot().handleUpdate(preCheckout(3));
+    expect(calls[0].payload).toMatchObject({ ok: false, error_message: expect.any(String) });
+  });
+
+  it('records the coffee by hash, asks once whether to be listed and lists only on yes', async () => {
+    await bot().handleUpdate(paid(100, 'c1', { ...USER, username: 'tester' }));
+    expect(calls.map((c) => c.payload.text)).toEqual([expect.stringContaining('Grazie del caffè'), expect.stringContaining('sostenitori')]);
+    const choices = (calls[1].payload.reply_markup as { inline_keyboard: Array<Array<{ callback_data: string }>> }).inline_keyboard.flat();
+    expect(choices.map((c) => c.callback_data)).toEqual(['pub:u', 'pub:n', 'pub:no']);
+    expect(db.raw.prepare('SELECT user_hash FROM star_payments').all()).toEqual([{ user_hash: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
+    // Hidden until they answer.
+    expect(await publicSupporters(db)).toEqual({ listed: [], others: 1 });
+
+    calls = [];
+    await bot().handleUpdate(paid(250, 'c2'));
+    await bot().handleUpdate(paid(250, 'c2')); // resent by Telegram: counted once
+    expect(calls.filter((c) => String(c.payload.text).includes('sostenitori'))).toHaveLength(0);
+
+    await bot().handleUpdate(callback('pub:n'));
+    expect(await publicSupporters(db)).toEqual({ listed: [{ name: 'Test', tier: 'gold' }], others: 0 });
+    await bot().handleUpdate(callback('pub:no'));
+    expect(await publicSupporters(db)).toEqual({ listed: [], others: 1 });
+  });
+
+  it('refunds a coffee from /paysupport with the id of that request only', async () => {
+    await bot().handleUpdate(paid(500, 'charge-1'));
+    calls = [];
+    await bot().handleUpdate(command('/paysupport'));
+    const [button] = (calls[0].payload.reply_markup as { inline_keyboard: Array<Array<{ callback_data: string }>> }).inline_keyboard[0];
+    calls = [];
+    await bot().handleUpdate(callback(button.callback_data));
+    expect(calls.find((c) => c.method === 'refundStarPayment')!.payload).toEqual({ user_id: 42, telegram_payment_charge_id: 'charge-1' });
+    expect(await publicSupporters(db)).toEqual({ listed: [], others: 0 });
+    calls = [];
+    await bot().handleUpdate(command('/paysupport'));
+    expect(String(calls[0].payload.text)).toContain('Non risultano caffè');
   });
 });

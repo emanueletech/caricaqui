@@ -122,6 +122,16 @@ button {
   text-align: center;
 }
 
+/* The coffee button reads as one of the footer links. */
+#credits button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+}
+
 .leaflet-container .leaflet-control-attribution {
   font-size: 10px;
   background: color-mix(in srgb, var(--bg) 80%, transparent);

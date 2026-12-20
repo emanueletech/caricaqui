@@ -40,4 +40,5 @@ export const api = {
   station: (id: number) => call<StationDetail>('GET', `/api/station/${id}`),
   saveFilters: (f: Filters) => call<{ filters: Filters }>('PUT', '/api/filters', f),
   report: (id: number, type: ReportType) => call<StationDetail & { ok: true }>('POST', '/api/report', { id, type }),
+  tip: (stars: number) => call<{ url: string }>('POST', '/api/tip', { stars }),
 };

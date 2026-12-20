@@ -2,7 +2,8 @@
 import { Api, webhookCallback } from 'grammy';
 import { handleApi } from './api.ts';
 import { createBot } from './bot.ts';
-import { formatStats } from './texts.ts';
+import { formatStats, TIP } from './texts.ts';
+import { publicSupporters, TIP_PAYLOAD } from './supporters.ts';
 import { loadStats } from './users.ts';
 import { bindingDb } from './d1-binding.ts';
 import type { Db } from '../../shared/db.ts';
@@ -27,7 +28,16 @@ export default {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) {
       apiDb ??= bindingDb(env.DB);
-      return handleApi(req, { db: apiDb, botToken: env.BOT_TOKEN, userHashSalt: env.USER_HASH_SALT });
+      const tipInvoiceLink = (stars: number) =>
+        new Api(env.BOT_TOKEN).createInvoiceLink(TIP.title, TIP.description, TIP_PAYLOAD, '', 'XTR', [{ label: TIP.title, amount: stars }]);
+      return handleApi(req, { db: apiDb, botToken: env.BOT_TOKEN, userHashSalt: env.USER_HASH_SALT, tipInvoiceLink });
+    }
+    // Public list for the shared supporters page (emanueletech.com/sostenitori): names only, no amounts.
+    if (req.method === 'GET' && url.pathname === '/supporters.json') {
+      apiDb ??= bindingDb(env.DB);
+      return new Response(JSON.stringify(await publicSupporters(apiDb)), {
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=600', 'Access-Control-Allow-Origin': '*' },
+      });
     }
     if (req.method !== 'POST' || url.pathname !== '/webhook') return new Response('Not found', { status: 404 });
     // One bot per isolate: getMe is called once, not on every update.

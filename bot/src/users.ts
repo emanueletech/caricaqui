@@ -56,6 +56,8 @@ export interface Stats {
   active30: number;
   reports: number;
   reports7: number;
+  tips: number;
+  stars: number;
 }
 
 export async function loadStats(db: Db, now = new Date()): Promise<Stats> {
@@ -72,7 +74,9 @@ export async function loadStats(db: Db, now = new Date()): Promise<Stats> {
            (SELECT COUNT(*) FROM users WHERE last_seen >= ?) AS active7,
            (SELECT COUNT(*) FROM users WHERE last_seen >= ?) AS active30,
            (SELECT COUNT(*) FROM reports) AS reports,
-           (SELECT COUNT(*) FROM reports WHERE created_at > ?) AS reports7`,
+           (SELECT COUNT(*) FROM reports WHERE created_at > ?) AS reports7,
+           (SELECT COUNT(*) FROM star_payments WHERE refunded_at IS NULL) AS tips,
+           (SELECT COALESCE(SUM(amount), 0) FROM star_payments WHERE refunded_at IS NULL) AS stars`,
       )
       .bind(iso7, today, d7, d30, iso7),
   );

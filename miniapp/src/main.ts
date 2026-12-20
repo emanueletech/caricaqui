@@ -9,8 +9,9 @@ import { decodeConnectors, type MapStation } from '../../shared/map.ts';
 import { type Connector, type ConnectorFilter, type Filters, type LastReport, matchesFilters, type PowerClass, type ReportType } from '../../shared/stations.ts';
 import {
   cardTitle, CONNECTOR_LABELS, formatAge, formatConnectors, formatStatus, navigationLinks, ONLY_WORKING_LABEL, POWER_LABELS,
-  REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON, STATUS,
+  REPORT_DAILY_LIMIT, REPORT_THANKS, REPORT_TOO_SOON, STATUS, TIP,
 } from '../../bot/src/texts.ts';
+import { TIP_AMOUNTS } from '../../bot/src/supporters.ts';
 import { api, ApiError, type StationDetail } from './api.ts';
 import { PartsSource } from './tiles.ts';
 import { locate, tg } from './tg.ts';
@@ -272,6 +273,39 @@ async function sendReport(id: number, type: ReportType) {
     tg.HapticFeedback?.notificationOccurred('error');
     const code = e instanceof ApiError ? e.code : '';
     tg.showAlert(code === 'too_soon' ? REPORT_TOO_SOON : code === 'daily_limit' ? REPORT_DAILY_LIMIT : 'Non sono riuscito a inviare la segnalazione. Riprova.');
+  }
+}
+
+// --- Coffee in Telegram Stars ------------------------------------------------------------------------
+
+$('#tip').addEventListener('click', () => {
+  sheet.classList.add('open');
+  tg.BackButton.show();
+  const intro = el('p');
+  intro.innerHTML = TIP.intro.replace(/\n/g, '<br>'); // our own text
+  const amounts = el('div', 'more');
+  amounts.append(
+    ...TIP_AMOUNTS.map((n) => {
+      const b = el('button', '', TIP.amount(n));
+      b.addEventListener('click', () => payTip(n));
+      return b;
+    }),
+  );
+  $('#sheet-body').replaceChildren(intro, amounts);
+});
+
+async function payTip(stars: number) {
+  try {
+    const { url } = await api.tip(stars);
+    if (!tg.openInvoice) return tg.showAlert('Aggiorna Telegram per offrire un caffè.');
+    tg.openInvoice(url, (s) => {
+      if (s !== 'paid') return;
+      tg.HapticFeedback?.notificationOccurred('success');
+      closeSheet();
+      tg.showAlert(TIP.thanks);
+    });
+  } catch {
+    tg.showAlert('Non sono riuscito ad aprire il pagamento. Riprova.');
   }
 }
 

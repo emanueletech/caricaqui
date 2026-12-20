@@ -14,6 +14,7 @@ export interface WebApp {
   openLink(url: string): void;
   sendData(data: string): void;
   showAlert(message: string): void;
+  openInvoice?(url: string, cb?: (status: 'paid' | 'cancelled' | 'failed' | 'pending') => void): void;
   onEvent(event: 'themeChanged', cb: () => void): void;
   BackButton: { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void };
   HapticFeedback?: { notificationOccurred(type: 'success' | 'error' | 'warning'): void; selectionChanged(): void };

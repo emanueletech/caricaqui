@@ -117,6 +117,12 @@ Buttons only: a fixed keyboard (`📍 Colonnine vicine` with `request_location`,
 come from a bounding box on the lat/lon index (sorted by D1), then distance and filters in the Worker.
 The location is never stored; users are known only by a salted hash of their Telegram id.
 
+Coffee in Telegram Stars: `ℹ️ Aiuto` links to `/start caffe`, the Mini App footer opens the same
+amounts. Payments are kept by user hash with their charge id; `/paysupport` (required by Telegram for
+bots that take Stars, not in the menu) lists the person's coffees and refunds one with the id of that
+very request, so the Telegram id is never stored. `/supporters.json` publishes only the people who chose
+to be listed, without amounts, for the shared page on emanueletech.com.
+
 Local run against the real bot, without a tunnel (needs `BOT_TOKEN`, `USER_HASH_SALT` and
 `WEBHOOK_SECRET` in `.dev.vars`, linked as `bot/.dev.vars`):
 
@@ -171,6 +177,14 @@ re-enable it from the Actions tab if that happens.
 - Basemap: [Protomaps](https://protomaps.com), built from OpenStreetMap data.
 
 The data is not covered by this project's license. / I dati non sono coperti dalla licenza del progetto.
+
+## Sostenitori / Supporters
+
+<a href="https://emanueletech.com/sostenitori"><img src="https://emanueletech.com/supporters.svg" alt="Sostenitori di Pari e Carica Qui" width="720"></a>
+
+Carica Qui is free. If it helps you, buy it a coffee in Telegram Stars from **ℹ️ Aiuto** in the bot or from the Mini App footer. Only supporters who choose to be listed appear here, and amounts are never shown.
+
+Carica Qui è gratis. Se ti è utile, offrigli un caffè in Stelle da **ℹ️ Aiuto** nel bot o dal fondo della Mini App. Qui compare solo chi lo sceglie, e gli importi non vengono mai mostrati.
 
 ## Licenza / License
 

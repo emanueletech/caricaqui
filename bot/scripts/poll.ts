@@ -13,7 +13,7 @@ for (;;) {
   const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/getUpdates`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ offset, timeout: 30, allowed_updates: ['message', 'callback_query'] }),
+    body: JSON.stringify({ offset, timeout: 30, allowed_updates: ['message', 'callback_query', 'pre_checkout_query'] }),
   });
   const data = (await res.json()) as { ok: boolean; description?: string; result: Array<{ update_id: number }> };
   if (!data.ok) {

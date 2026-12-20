@@ -5,12 +5,15 @@ import { parseFilters, type ReportType } from '../../shared/stations.ts';
 import { validateInitData } from './auth.ts';
 import { getStation } from './nearby.ts';
 import { addReport, currentStatuses, recentReports } from './reports.ts';
+import { isTipAmount } from './supporters.ts';
 import { loadFilters, saveFilters, touchUser, userHash } from './users.ts';
 
 export interface ApiConfig {
   db: Db;
   botToken: string;
   userHashSalt: string;
+  /** Stars invoice link for a coffee (createInvoiceLink). */
+  tipInvoiceLink: (stars: number) => Promise<string>;
 }
 
 const MAP_SNAPSHOT_KEY = 'map-stations'; // sync/src/snapshot.ts: chunks 'map-stations:000', ':001'…
@@ -79,6 +82,13 @@ export async function handleApi(req: Request, config: ApiConfig): Promise<Respon
     const result = await addReport(db, id, hash, type);
     if (result !== 'ok') return json({ error: result }, 429);
     return json({ ok: true, ...(await stationDetail(db, id)) });
+  }
+
+  if (req.method === 'POST' && path === '/api/tip') {
+    const body = (await req.json().catch(() => ({}))) as { stars?: unknown };
+    const stars = Number(body.stars);
+    if (!isTipAmount(stars)) return json({ error: 'bad_request' }, 400);
+    return json({ url: await config.tipInvoiceLink(stars) });
   }
 
   return json({ error: 'not_found' }, 404);

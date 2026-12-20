@@ -54,6 +54,21 @@ CREATE TABLE "reports" (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE star_payments (
+  id         INTEGER PRIMARY KEY,
+  charge_id  TEXT NOT NULL UNIQUE,      -- telegram_payment_charge_id, needed for refunds
+  user_hash  TEXT NOT NULL,
+  amount     INTEGER NOT NULL,          -- Stars
+  created_at TEXT NOT NULL,
+  refunded_at TEXT
+);
+
+CREATE TABLE supporters (
+  user_hash TEXT PRIMARY KEY,
+  listing   TEXT NOT NULL CHECK (listing IN ('username', 'name', 'no')),
+  name      TEXT
+);
+
 CREATE INDEX idx_stations_lat_lon ON stations (lat, lon);
 
 CREATE INDEX idx_users_last_seen ON users (last_seen);
@@ -61,3 +76,5 @@ CREATE INDEX idx_users_last_seen ON users (last_seen);
 CREATE INDEX idx_reports_station ON reports (station_id, created_at);
 
 CREATE INDEX idx_reports_user ON reports (user_hash, created_at);
+
+CREATE INDEX idx_star_payments_user ON star_payments (user_hash);
