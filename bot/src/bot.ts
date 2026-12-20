@@ -90,9 +90,11 @@ export function createBot(config: BotConfig): Bot {
   // `/start caffe`: the coffee amounts in the chat (old links).
   bot.command('start', async (ctx) => {
     if (ctx.match === 'caffe') return tipMenu(ctx);
-    // Takes away the keyboard of the old versions, then adds the button to open the Mini App.
-    const msg = await ctx.replyWithRichMessage({ html: WELCOME }, { reply_markup: removeKeyboard });
-    if (openButton) await ctx.api.editMessageReplyMarkup(ctx.chat.id, msg.message_id, { reply_markup: openButton }).catch(() => {});
+    // Only a message can take away the keyboard of older versions, and a message can't carry both
+    // that and an inline button: a short-lived one does it, then the welcome comes with the button.
+    const gone = await ctx.reply('⚡', { reply_markup: removeKeyboard });
+    await ctx.api.deleteMessage(ctx.chat.id, gone.message_id).catch(() => {});
+    await ctx.replyWithRichMessage({ html: WELCOME }, openButton ? { reply_markup: openButton } : {});
   });
 
   // Buttons of the old fixed keyboard (and the Mini App opened from it, which sends data back):

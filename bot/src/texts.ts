@@ -22,13 +22,9 @@ export const DATA_CREDITS =
   '© <a href="https://www.openstreetmap.org/copyright">contributori OpenStreetMap</a> (ODbL)';
 
 // Rich messages (Bot API 10.1): https://core.telegram.org/bots/api#rich-message-formatting-options
+// The bot's description (bot/scripts/profile.ts) already lists what it does: the welcome stays short.
 export const WELCOME = `<h2>⚡ Benvenuto in Carica Qui!</h2>
-<p>Le colonnine di ricarica d'Italia, con lo stato segnalato da chi le usa.</p>
-<ul>
-<li>📍 <b>Vicino a te</b>: le colonnine più vicine, con potenza, prese e ultimo stato</li>
-<li>🗺️ <b>Mappa</b>: tutte le colonnine d'Italia, con le segnalazioni</li>
-<li>⚠️ <b>Segnala</b>: fai sapere a tutti se una colonnina funziona</li>
-</ul>
+<p>Colonnine vicine, mappa d'Italia e segnalazioni: è tutto nell'app.</p>
 <p>Tocca <b>Apri</b> per iniziare.</p>
 <footer>${CREDITS}</footer>`;
 
