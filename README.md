@@ -10,6 +10,7 @@
 
 - Share your location and swipe through the nearest stations, one at a time
 - Distance, maximum power, plug types, operator and last reported status
+- A map of the whole of Italy in the Mini App, with stations coloured by status
 - Navigate with Apple Maps, Google Maps or Waze in one tap
 - Report whether a station works, is broken, was never activated or is blocked by a car that isn't charging
 - Filters for power (AC, DC, HPC), plug (Type 2, CCS, CHAdeMO) and working stations only
@@ -24,6 +25,15 @@
 - Segnala se una colonnina funziona, è guasta, non è mai stata attivata o è occupata da chi non ricarica
 - Filtri per potenza (AC, DC, HPC), presa (Type 2, CCS, CHAdeMO) e solo colonnine funzionanti
 - Dati di Open Charge Map e OpenStreetMap, aggiornati ogni notte
+
+<p align="center">
+  <img src="docs/screenshots/map.png" width="200" alt="Map">
+  <img src="docs/screenshots/station.png" width="200" alt="Station">
+  <img src="docs/screenshots/report.png" width="200" alt="Report">
+  <img src="docs/screenshots/map-dark.png" width="200" alt="Dark theme">
+</p>
+
+<sub>Device frames: Apple Design Resources product bezels, used under Apple's terms to show the app. They are not covered by this project's license. The reports in the screenshots are sample data.</sub>
 
 ## Come si usa / How to use
 
@@ -77,18 +87,6 @@ The merge waits until every region has an OSM snapshot; each run is logged in `s
 a single index on `stations` and keeps connectors as JSON, and a run stops after an estimated
 50,000 rows written (`SYNC_WRITE_BUDGET`); the next run continues where it stopped (status `partial`).
 
-### Pubblicazione / Production setup
-
-1. Create the database and apply the migrations:
-   `npx wrangler d1 create caricaqui` and
-   `npx wrangler d1 migrations apply caricaqui --remote --config db/wrangler.jsonc`.
-2. Create a Cloudflare API token with the **Account → D1 → Edit** permission.
-3. Add the repository secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `OCM_API_KEY`.
-4. Run the **Sync stations** workflow once by hand (Actions → Sync stations → Run workflow).
-
-GitHub disables scheduled workflows of a public repository after 60 days without activity:
-re-enable it from the Actions tab if that happens.
-
 ## Sviluppo / Development
 
 Requirements: Node 24, a `.dev.vars` file in the repository root (never committed):
@@ -127,10 +125,6 @@ npm run bot:dev    # Worker on http://localhost:8787
 npm run bot:poll   # long polling, forwards updates to the local Worker
 ```
 
-Production: `npx wrangler deploy --config bot/wrangler.jsonc`, the secrets with
-`npx wrangler secret put <NAME> --config bot/wrangler.jsonc`, then
-`node bot/scripts/setup.ts https://<worker host>/webhook` (sets the webhook, empty command menu).
-The profile photo and descriptions are set with `node bot/scripts/profile.ts`.
 
 ## Mini App
 
@@ -150,9 +144,24 @@ npm run bot:dev          # API on http://localhost:8787
 npm run miniapp:dev      # Mini App on http://localhost:5173, map parts read from tiles/out
 ```
 
-Production: `npm run tiles:deploy` (assets-only Worker `caricaqui-tiles`), then
-`npm run bot:deploy` (builds the Mini App and deploys the bot Worker with it), then
-`node bot/scripts/setup.ts https://<worker host>/webhook https://<worker host>/` to set the menu button.
+## Pubblicazione / Deploy
+
+1. Create the bot with [@BotFather](https://t.me/BotFather) and the D1 database:
+   `npx wrangler d1 create caricaqui`, then put its id in `db/wrangler.jsonc` and `bot/wrangler.jsonc`
+   and apply the migrations: `npx wrangler d1 migrations apply caricaqui --remote --config db/wrangler.jsonc`.
+2. Map: run the **Map tiles** workflow, `npm run tiles:download`, then `npm run tiles:deploy`
+   (assets-only Worker `caricaqui-tiles`). Put its URL in `miniapp/.env.production`.
+3. Bot: set the secrets `BOT_TOKEN`, `USER_HASH_SALT`, `WEBHOOK_SECRET` with
+   `npx wrangler secret put <NAME> --config bot/wrangler.jsonc`, set `MINIAPP_URL` in `bot/wrangler.jsonc`,
+   then `npm run bot:deploy` (builds the Mini App and deploys the bot Worker with it).
+4. `node bot/scripts/setup.ts https://<worker host>/webhook https://<worker host>/` sets the webhook,
+   the empty command menu and the menu button; `node bot/scripts/profile.ts` sets the photo and descriptions.
+5. Sync: create a Cloudflare API token with **Account → D1 → Edit**, add the repository secrets
+   `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `OCM_API_KEY`, then run the **Sync stations**
+   workflow once by hand (Actions → Sync stations → Run workflow): it also writes the map snapshot.
+
+GitHub disables scheduled workflows of a public repository after 60 days without activity:
+re-enable it from the Actions tab if that happens.
 
 ## Dati / Data
 

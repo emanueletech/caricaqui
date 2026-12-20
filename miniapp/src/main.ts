@@ -233,6 +233,7 @@ function drawStation({ station: s, history }: StationDetail) {
         return b;
       }),
     );
+    more.scrollIntoView({ block: 'end', behavior: 'smooth' });
   });
   report.addEventListener('click', () => {
     more.replaceChildren(
@@ -250,6 +251,7 @@ function drawStation({ station: s, history }: StationDetail) {
         return b;
       }),
     );
+    more.scrollIntoView({ block: 'end', behavior: 'smooth' });
   });
   body.replaceChildren(...rows, actions, more);
 }

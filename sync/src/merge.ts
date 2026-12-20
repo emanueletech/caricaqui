@@ -1,4 +1,4 @@
-// Deduplication between Open Charge Map and OpenStreetMap (SPEC §4):
+// Deduplication between Open Charge Map and OpenStreetMap:
 // same station if closer than 30 m and same operator (or operator missing on one side).
 import type { Connector, MergedStation, SourceStation } from './types.ts';
 import { haversineM, inItaly } from '../../shared/geo.ts';

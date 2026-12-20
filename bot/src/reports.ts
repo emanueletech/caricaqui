@@ -1,4 +1,4 @@
-// Community reports (SPEC §3.4): anonymous, with anti-spam limits.
+// Community reports: anonymous, with anti-spam limits.
 import type { Db } from '../../shared/db.ts';
 import { type LastReport, REPORT_TTL_MS, type ReportType, statusCutoffs } from '../../shared/stations.ts';
 

@@ -1,4 +1,4 @@
-// Users are known only by a salted hash of their Telegram id (SPEC §7).
+// Users are known only by a salted hash of their Telegram id.
 import type { Db } from '../../shared/db.ts';
 import { type Filters, parseFilters } from '../../shared/stations.ts';
 

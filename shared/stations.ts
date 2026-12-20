@@ -39,7 +39,7 @@ export function parseLastReport(value: string | null): LastReport | null {
   return { type: type as ReportType, at };
 }
 
-// Filters (SPEC §3.2), saved per user and shared by the bot and the Mini App.
+// Filters, saved per user and shared by the bot and the Mini App.
 export type PowerClass = 'ac' | 'dc' | 'hpc';
 export type ConnectorFilter = 'type2' | 'ccs' | 'chademo';
 

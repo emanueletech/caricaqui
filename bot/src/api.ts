@@ -1,5 +1,5 @@
 // JSON API of the Mini App. Every request carries the signed initData (`Authorization: tma <initData>`):
-// the user is known only through it, then only as a salted hash (SPEC §7).
+// the user is known only through it, then only as a salted hash.
 import type { Db } from '../../shared/db.ts';
 import { parseFilters, type ReportType } from '../../shared/stations.ts';
 import { validateInitData } from './auth.ts';

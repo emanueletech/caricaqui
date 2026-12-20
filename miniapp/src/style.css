@@ -140,19 +140,20 @@ button {
   font-size: 13px;
 }
 
+/* Above the credits, which must stay visible (NOTICE). */
 #sheet {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: calc(var(--footer) + var(--bottom));
   z-index: 1002;
   max-height: 75%;
   overflow-y: auto;
-  padding: 16px 16px calc(16px + var(--bottom));
+  padding: 16px;
   border-radius: 16px 16px 0 0;
   background: var(--bg);
   box-shadow: 0 -4px 16px rgb(0 0 0 / 0.2);
-  transform: translateY(105%);
+  transform: translateY(calc(100% + var(--footer) + var(--bottom)));
   visibility: hidden;
   transition:
     transform 0.2s ease-out,

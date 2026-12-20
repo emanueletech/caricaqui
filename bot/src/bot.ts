@@ -1,4 +1,4 @@
-// Bot handlers: buttons only (SPEC §2). Private chats only.
+// Bot handlers: buttons only. Private chats only.
 import { Bot, type BotConfig as GrammyConfig, type Context, InlineKeyboard, Keyboard } from 'grammy';
 import type { Db } from '../../shared/db.ts';
 import type { ConnectorFilter, Filters, PowerClass } from '../../shared/stations.ts';
@@ -94,7 +94,7 @@ export function createBot(config: BotConfig): Bot {
     await ctx.reply(FILTERS_INTRO, { ...html, reply_markup: filtersKeyboard(filters) });
   });
 
-  // The location is used for this search only and never stored (SPEC §7).
+  // The location is used for this search only and never stored.
   bot.on('message:location', (ctx) => showStation(ctx, ctx.msg.location.latitude, ctx.msg.location.longitude, 0, false));
 
   // Page = position of the search (rounded) and index in the list: arrows, "Annulla" and reports come back to it.
@@ -159,7 +159,7 @@ export function createBot(config: BotConfig): Bot {
   bot.on('message', (ctx) => ctx.reply(USE_BUTTONS, { reply_markup: keyboard }));
 
   bot.catch((err) => {
-    // No user data in logs (SPEC §7): only the error.
+    // No user data in logs: only the error.
     console.error('bot error', err.error instanceof Error ? err.error.message : String(err.error));
   });
   return bot;
