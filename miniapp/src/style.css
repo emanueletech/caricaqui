@@ -12,7 +12,10 @@
   --left: calc(var(--tg-safe-area-inset-left, 0px) + var(--tg-content-safe-area-inset-left, 0px));
   --right: calc(var(--tg-safe-area-inset-right, 0px) + var(--tg-content-safe-area-inset-right, 0px));
   /* The same on both sides, so that content stays centred when only one side has an inset. */
-  --side: max(var(--left), var(--right));
+  /* Telegram's content inset is the column of its floating buttons, beside the header only: the hero
+     keeps clear of it, the rest of the content only of the device's own insets (symmetric, centred). */
+  --side: max(var(--tg-safe-area-inset-left, 0px), var(--tg-safe-area-inset-right, 0px));
+  --side-head: max(var(--left), var(--right));
   --footer: 26px;
   /* Grouped screens, like Telegram's own apps (section colours from Bot API 7.0). */
   --page: var(--tg-theme-secondary-bg-color, #efeff4);
@@ -235,7 +238,7 @@ button {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: calc(var(--top) + 18px) calc(24px + var(--side)) 22px calc(24px + var(--side));
+  padding: calc(var(--top) + 18px) calc(24px + var(--side-head)) 22px calc(24px + var(--side-head));
   text-align: center;
   background:
     radial-gradient(60% 55% at 50% 38%, color-mix(in srgb, var(--brand) 38%, transparent), transparent 72%),
