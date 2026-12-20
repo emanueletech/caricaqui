@@ -333,7 +333,11 @@ function helpPage(page: HTMLElement): void {
 function statsPage(page: HTMLElement): void {
   const box = el('div');
   box.append(el('p', 'note', 'Carico…'));
-  page.append(hero('Statistiche', 'Utenti attivi contati dal 20/12/2026, in forma anonima.', true), box);
+  // Screen and Telegram insets, to check the layout on devices we cannot test.
+  const css = getComputedStyle(document.documentElement);
+  const sides = (k: string) => ['left', 'right'].map((d) => parseInt(css.getPropertyValue(`--tg-${k}-inset-${d}`)) || 0).join('/');
+  const screen = `Schermo ${innerWidth}×${innerHeight} @${devicePixelRatio} · margini ${sides('safe-area')} · Telegram ${sides('content-safe-area')}`;
+  page.append(hero('Statistiche', 'Utenti attivi contati dal 20/12/2026, in forma anonima.', true), box, el('p', 'note', screen));
   const n = (v: number) => v.toLocaleString('it-IT');
   api
     .stats()

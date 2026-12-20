@@ -14,7 +14,7 @@
   /* The same on both sides, so that content stays centred when only one side has an inset. */
   /* Telegram's content inset is the column of its floating buttons, beside the header only: the hero
      keeps clear of it, the rest of the content only of the device's own insets (symmetric, centred). */
-  --side: max(var(--tg-safe-area-inset-left, 0px), var(--tg-safe-area-inset-right, 0px));
+  --side: 0px;
   --side-head: max(var(--left), var(--right));
   --footer: 26px;
   /* Grouped screens, like Telegram's own apps (section colours from Bot API 7.0). */
@@ -648,6 +648,13 @@ button.row:active,
 }
 #sheet {
   overflow-x: hidden;
+}
+
+/* Device side insets matter only in landscape (the notch); some devices report them in portrait too. */
+@media (orientation: landscape) {
+  :root {
+    --side: max(var(--tg-safe-area-inset-left, 0px), var(--tg-safe-area-inset-right, 0px));
+  }
 }
 
 /* Wide screens (unfolded phones, tablets): a wider column and larger rows. */
