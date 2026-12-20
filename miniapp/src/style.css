@@ -294,7 +294,7 @@ button {
   position: absolute;
   inset: 0;
 }
-.mascot svg.hop {
+.m-hop.hop {
   animation: hop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .m-eyes {

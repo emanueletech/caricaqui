@@ -25,7 +25,7 @@ const haptic = () => window.Telegram?.WebApp.HapticFeedback;
 /** Tilt of the phone, shared by every mascot on screen: [turn, lean] in degrees. */
 const tilt: [number, number] = [0, 0];
 let watching = 0;
-let baseBeta: number | null = null;
+let base: [number, number] | null = null;
 
 /** Follows the phone's tilt while at least one mascot is on screen (Telegram DeviceOrientation, Bot API 8.0). */
 function watchTilt(on: boolean) {
@@ -33,12 +33,17 @@ function watchTilt(on: boolean) {
   const sensor = app?.DeviceOrientation;
   if (!app || !sensor || !app.isVersionAtLeast('8.0') || still) return;
   if (!watching && on) {
+    // It answers to movements of the phone, not to how it is held: the way it's held is followed
+    // slowly, so a still phone brings it back facing you. Big jumps (the sideways angle flips when
+    // the phone is upright) are ignored.
     app.onEvent('deviceOrientationChanged', () => {
       const deg = 180 / Math.PI;
-      const beta = sensor.beta * deg;
-      baseBeta = baseBeta === null ? beta : baseBeta + (beta - baseBeta) * 0.02; // the way it's held, slowly
-      tilt[0] = clamp(-sensor.gamma * deg * 0.5, 25);
-      tilt[1] = clamp((beta - baseBeta) * 0.5, 18);
+      const now: [number, number] = [sensor.gamma * deg, sensor.beta * deg];
+      if (!base || Math.abs(now[0] - base[0]) > 60 || Math.abs(now[1] - base[1]) > 60) base = now;
+      base = [base[0] + (now[0] - base[0]) * 0.04, base[1] + (now[1] - base[1]) * 0.04];
+      const dz = (d: number) => (Math.abs(d) < 1.5 ? 0 : d); // a hand is never perfectly still
+      tilt[0] = clamp(-dz(now[0] - base[0]) * 0.8, 25);
+      tilt[1] = clamp(dz(now[1] - base[1]) * 0.6, 15);
     });
   }
   watching += on ? 1 : -1;
@@ -53,11 +58,13 @@ function watchTilt(on: boolean) {
 export function mascot(cls = ''): HTMLElement {
   const box = document.createElement('div');
   box.className = `mascot ${cls}`.trim();
+  const jump = document.createElement('div');
+  jump.className = 'm-hop';
   const spin = document.createElement('div');
   spin.className = 'm-spin';
   spin.innerHTML = DEPTH + MASCOT_SVG;
-  box.append(spin);
-  const svg = spin.querySelector('svg')!;
+  jump.append(spin);
+  box.append(jump);
   const face = spin.querySelector<SVGGElement>('.m-face')!;
 
   let ry = 0; // turn, degrees
@@ -67,9 +74,9 @@ export function mascot(cls = ''): HTMLElement {
   let turns = 0;
 
   const hop = () => {
-    svg.classList.remove('hop');
-    void svg.getBoundingClientRect(); // restart the animation
-    svg.classList.add('hop');
+    jump.classList.remove('hop');
+    void jump.offsetWidth; // restart the animation
+    jump.classList.add('hop');
   };
 
   spin.addEventListener('pointerdown', (e) => {
