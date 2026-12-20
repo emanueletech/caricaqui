@@ -10,7 +10,7 @@ import {
 } from './texts.ts';
 import { addReport, REPORT_CODES } from './reports.ts';
 import {
-  claimListingQuestion, isTipAmount, markRefunded, recordTip, refundableTip, refundableTips, setListing, TIP_AMOUNTS, TIP_PAYLOAD,
+  claimListingQuestion, isTipAmount, markRefunded, recordTip, refundableTip, refundableTips, setListing, TIP_AMOUNTS, TIP_NAMES, TIP_PAYLOAD,
 } from './supporters.ts';
 import { knownBefore, loadFilters, saveFilters, touchUser, userHash } from './users.ts';
 
@@ -173,7 +173,7 @@ export function createBot(config: BotConfig): Bot {
     const stars = Number(ctx.match[1]);
     await ctx.answerCallbackQuery();
     if (!isTipAmount(stars)) return;
-    await ctx.replyWithInvoice(TIP.title, TIP.description, TIP_PAYLOAD, 'XTR', [{ label: TIP.title, amount: stars }]);
+    await ctx.replyWithInvoice(TIP_NAMES[stars], TIP.description, TIP_PAYLOAD, 'XTR', [{ label: TIP_NAMES[stars], amount: stars }]);
   });
 
   // Telegram asks before charging; the answer must come within 10 seconds.

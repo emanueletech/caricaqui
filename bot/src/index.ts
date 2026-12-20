@@ -3,7 +3,7 @@ import { Api, webhookCallback } from 'grammy';
 import { handleApi } from './api.ts';
 import { createBot } from './bot.ts';
 import { formatStats, TIP } from './texts.ts';
-import { publicSupporters, TIP_PAYLOAD } from './supporters.ts';
+import { publicSupporters, TIP_NAMES, TIP_PAYLOAD } from './supporters.ts';
 import { loadStats } from './users.ts';
 import { bindingDb } from './d1-binding.ts';
 import type { Db } from '../../shared/db.ts';
@@ -29,7 +29,7 @@ export default {
     if (url.pathname.startsWith('/api/')) {
       apiDb ??= bindingDb(env.DB);
       const tipInvoiceLink = (stars: number) =>
-        new Api(env.BOT_TOKEN).createInvoiceLink(TIP.title, TIP.description, TIP_PAYLOAD, '', 'XTR', [{ label: TIP.title, amount: stars }]);
+        new Api(env.BOT_TOKEN).createInvoiceLink(TIP_NAMES[stars], TIP.description, TIP_PAYLOAD, '', 'XTR', [{ label: TIP_NAMES[stars], amount: stars }]);
       return handleApi(req, { db: apiDb, botToken: env.BOT_TOKEN, userHashSalt: env.USER_HASH_SALT, adminId: adminId(env), tipInvoiceLink });
     }
     // Public list for the shared supporters page (emanueletech.com/sostenitori): names only, no amounts.

@@ -3,7 +3,7 @@
 import { haversineM } from '../../shared/geo.ts';
 import type { Connector, ConnectorFilter, Filters, LastReport, PowerClass } from '../../shared/stations.ts';
 import { matchesFilters } from '../../shared/stations.ts';
-import { TIP_AMOUNTS } from '../../bot/src/supporters.ts';
+import { TIP_AMOUNTS, TIP_NAMES } from '../../bot/src/supporters.ts';
 import {
   cardTitle, CONNECTOR_LABELS, DATA_CREDITS, formatDistance, formatPlugTypes, ONLY_WORKING_LABEL, POWER_LABELS, STATUS, TIP,
 } from '../../bot/src/texts.ts';
@@ -256,7 +256,6 @@ function filtersPage(page: HTMLElement, app: App): void {
 
 // --- Coffee -----------------------------------------------------------------------------------------
 
-const TIP_NAMES: Record<number, string> = { 50: 'Un caffè', 100: 'Caffè e cornetto', 250: 'Colazione al bar', 500: 'Pieno di energia' };
 
 function tipPage(page: HTMLElement): void {
   const grid = el('div', 'stars');

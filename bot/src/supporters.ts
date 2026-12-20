@@ -2,6 +2,8 @@
 import type { Db } from '../../shared/db.ts';
 
 export const TIP_AMOUNTS = [50, 100, 250, 500] as const;
+/** Name of each amount: the Mini App card and the invoice title ("Vuoi acquistare <name> su Carica Qui"). */
+export const TIP_NAMES: Record<number, string> = { 50: 'Un caffè', 100: 'Caffè e cornetto', 250: 'Colazione al bar', 500: 'Pieno di energia' };
 export const TIP_PAYLOAD = 'tip';
 export const isTipAmount = (n: number) => (TIP_AMOUNTS as readonly number[]).includes(n);
 

@@ -37,7 +37,6 @@ export const TIP = {
     '☕ <b>Offri un caffè a Carica Qui</b>\nCarica Qui è gratis e senza pubblicità. Se ti è utile, puoi offrirgli un caffè in Stelle di Telegram: ' +
     'è una donazione volontaria e non dà vantaggi in cambio.\n\nQuante Stelle?',
   amount: (stars: number) => `${stars} ⭐`,
-  title: 'Un caffè per Carica Qui',
   description: 'Grazie! Carica Qui resta gratis per tutti anche grazie a te.',
   refused: 'Questo pagamento non è più valido. Riprova dalla Mini App.',
   thanks: '☕ Grazie del caffè! Carica Qui resta gratis per tutti anche grazie a te.',

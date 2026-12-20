@@ -303,7 +303,7 @@ describe('coffee in Stars', () => {
     calls = [];
     await bot().handleUpdate(callback('tip:100'));
     const invoice = calls.find((c) => c.method === 'sendInvoice')!;
-    expect(invoice.payload).toMatchObject({ currency: 'XTR', payload: 'tip', prices: [{ label: 'Un caffè per Carica Qui', amount: 100 }] });
+    expect(invoice.payload).toMatchObject({ currency: 'XTR', payload: 'tip', title: 'Caffè e cornetto', prices: [{ label: 'Caffè e cornetto', amount: 100 }] });
     calls = [];
     await bot().handleUpdate(callback('tip:7'));
     expect(calls.some((c) => c.method === 'sendInvoice')).toBe(false);
