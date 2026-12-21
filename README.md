@@ -33,6 +33,15 @@
   <img src="docs/screenshots/map-dark.png" width="200" alt="Dark theme">
 </p>
 
+<p align="center"><img src="docs/promo/caricaqui-story.gif" width="300" alt="The Carica Qui mascot"></p>
+
+Carica Qui adapts to wide screens too: on the unfolded inner display of foldable phones such as iPhone Duo it uses the full width, and the map fills the screen in landscape. It follows Telegram's theme and safe areas, so nothing ends up under the camera or the system icons.
+
+<p align="center">
+  <img src="docs/screenshots/inner-home.png" width="290" alt="Unfolded display">
+  <img src="docs/screenshots/inner-map-landscape.png" width="400" alt="Unfolded display, landscape">
+</p>
+
 <sub>Device frames: Apple Design Resources product bezels, used under Apple's terms to show the app. They are not covered by this project's license. The reports in the screenshots are sample data.</sub>
 
 ## Come si usa / How to use
