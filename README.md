@@ -27,7 +27,7 @@
 - Dati di Open Charge Map e OpenStreetMap, aggiornati ogni notte
 
 <p align="center">
-  <img src="docs/screenshots/map.png" width="200" alt="Map">
+  <img src="docs/screenshots/home.png" width="200" alt="Home">
   <img src="docs/screenshots/station.png" width="200" alt="Station">
   <img src="docs/screenshots/report.png" width="200" alt="Report">
   <img src="docs/screenshots/map-dark.png" width="200" alt="Dark theme">
