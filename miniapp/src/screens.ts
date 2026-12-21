@@ -282,6 +282,7 @@ function tipPage(page: HTMLElement): void {
     hero('Offri un caffè', 'Carica Qui è gratis e senza pubblicità. Se ti è utile, offrigli un caffè in Stelle di Telegram.', true),
     el('h3', 'caption', 'Quante Stelle?'),
     grid,
+    Object.assign(el('a', 'see-supporters', 'Vedi i sostenitori →'), { href: 'https://emanueletech.com/sostenitori' }),
     el('p', 'note', "È una donazione volontaria e non dà vantaggi in cambio. Per un problema con un pagamento scrivi /paysupport al bot."),
   );
 }

@@ -77,6 +77,10 @@ function drawBasemap() {
 }
 drawBasemap();
 tg.onEvent('themeChanged', drawBasemap);
+// Picks the black or white brand icons in the credits.
+const setScheme = () => (document.documentElement.dataset.scheme = tg.colorScheme);
+setScheme();
+tg.onEvent('themeChanged', setScheme);
 
 const renderer = L.canvas({ padding: 0.5 });
 const markers = L.layerGroup().addTo(map);

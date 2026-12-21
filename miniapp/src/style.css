@@ -16,7 +16,7 @@
      keeps clear of it, the rest of the content only of the device's own insets (symmetric, centred). */
   --side: 0px;
   --side-head: max(var(--left), var(--right));
-  --footer: 26px;
+  --footer: 46px;
   /* Grouped screens, like Telegram's own apps (section colours from Bot API 7.0). */
   --page: var(--tg-theme-secondary-bg-color, #efeff4);
   --section: var(--tg-theme-section-bg-color, var(--bg));
@@ -131,11 +131,46 @@ button {
   bottom: 0;
   z-index: 1001;
   height: calc(var(--footer) + var(--bottom));
-  padding: 4px calc(10px + var(--side)) var(--bottom) calc(10px + var(--side));
+  padding: 5px calc(10px + var(--side)) var(--bottom) calc(10px + var(--side));
   background: var(--bg);
   color: var(--hint);
   font-size: 12px;
+  line-height: 1.4;
   text-align: center;
+}
+/* Same credits as Pari: official monochrome brand icons, black in light mode and white in dark mode. */
+.credits-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 3px;
+}
+#credits a {
+  color: var(--hint);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--hint) 45%, transparent);
+  text-underline-offset: 3px;
+}
+#credits a.social {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+}
+.brand-dark,
+[data-scheme='dark'] .brand-light {
+  display: none;
+}
+[data-scheme='dark'] .brand-dark {
+  display: block;
+}
+.see-supporters {
+  display: block;
+  margin-top: 16px;
+  color: var(--tg-theme-link-color, var(--accent));
+  font-weight: 600;
 }
 
 .leaflet-container .leaflet-control-attribution {
