@@ -83,7 +83,7 @@ describe('bot', () => {
     const start = message({ text: '/start', entities: [{ type: 'bot_command', offset: 0, length: 6 }] });
     await withApp().handleUpdate(start);
     expect(calls.map((c) => c.method)).toEqual(['sendRichMessage']); // a new user never had the keyboard
-    expect(rich(calls[0])).toContain('<footer>Creato da <b>Emanuele Tech</b>');
+    expect(rich(calls[0])).toContain('<p>Creato da <b>Emanuele Tech</b> · <a href="https://www.instagram.com/emanuele_tech">Instagram</a>');
     expect(calls[0].payload.reply_markup).toEqual(OPEN);
 
     db.raw.prepare("UPDATE users SET created_at = '2026-12-01T00:00:00Z'").run();

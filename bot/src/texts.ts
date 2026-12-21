@@ -23,10 +23,11 @@ export const DATA_CREDITS =
 
 // Rich messages (Bot API 10.1): https://core.telegram.org/bots/api#rich-message-formatting-options
 // The bot's description (bot/scripts/profile.ts) already lists what it does: the welcome stays short.
+// The credits go in a normal paragraph: the docs do not say how a <footer> shows its links.
 export const WELCOME = `<h2>⚡ Benvenuto in Carica Qui!</h2>
 <p>Colonnine vicine, mappa d'Italia e segnalazioni: è tutto nell'app.</p>
 <p>Tocca <b>Apri</b> per iniziare.</p>
-<footer>${CREDITS}</footer>`;
+<p>${CREDITS}</p>`;
 
 export const OPEN_BUTTON = '⚡ Apri Carica Qui';
 export const MOVED = '⚡ Carica Qui si è rinnovato: ora trovi tutto nella Mini App. Tocca <b>Apri</b>, accanto al campo del messaggio.';
