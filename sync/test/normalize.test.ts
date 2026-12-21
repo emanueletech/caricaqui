@@ -87,6 +87,11 @@ describe('normalizeOsmElement', () => {
     expect(s).toMatchObject({ sourceId: 'way/7', lat: 41.9, operator: 'Be Charge', operatorKeys: ['Be Charge'] });
   });
 
+  it('skips route relations tagged as charging stations', () => {
+    const tags = { amenity: 'charging_station', brand: 'Tesla', type: 'route', route: 'road' };
+    expect(normalizeOsmElement({ type: 'relation', id: 21582363, center: { lat: 41.97, lon: 12.54 }, tags })).toBeNull();
+  });
+
   it('skips private stations and bike-only stations', () => {
     expect(normalizeOsmElement({ type: 'node', id: 1, lat: 1, lon: 1, tags: { access: 'private' } })).toBeNull();
     expect(normalizeOsmElement({ type: 'node', id: 1, lat: 1, lon: 1, tags: { motorcar: 'no' } })).toBeNull();

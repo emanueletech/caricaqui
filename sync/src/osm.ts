@@ -53,7 +53,7 @@ interface OsmElement {
   tags?: Record<string, string>;
 }
 
-/** Returns null for private stations and for stations meant only for bikes/scooters. */
+/** Returns null for private stations, stations meant only for bikes/scooters and mistagged routes. */
 export function normalizeOsmElement(el: OsmElement): SourceStation | null {
   const tags = el.tags ?? {};
   const lat = el.lat ?? el.center?.lat;
@@ -61,6 +61,8 @@ export function normalizeOsmElement(el: OsmElement): SourceStation | null {
   if (typeof lat !== 'number' || typeof lon !== 'number') return null;
   if (DENIED_ACCESS.has(tags.access)) return null;
   if (tags.motorcar === 'no') return null;
+  // Some access-road route relations carry amenity=charging_station by mistake.
+  if (tags.type === 'route' || tags.route) return null;
 
   const connectors: Connector[] = [];
   let hasCarSocket = false;
