@@ -33,7 +33,9 @@
   <img src="docs/screenshots/map-dark.png" width="200" alt="Dark theme">
 </p>
 
-<p align="center"><img src="docs/promo/caricaqui-story.gif" width="300" alt="The Carica Qui mascot"></p>
+<p align="center"><a href="https://github.com/emanueletech/caricaqui/raw/main/docs/promo/caricaqui-story.mp4"><img src="docs/promo/caricaqui-story.gif" width="300" alt="The Carica Qui mascot"></a></p>
+
+<p align="center"><sub>▶️ Carica Qui in 17 seconds · <a href="https://github.com/emanueletech/caricaqui/raw/main/docs/promo/caricaqui-story.mp4">download the video</a></sub></p>
 
 Carica Qui adapts to wide screens too: on the unfolded inner display of foldable phones such as iPhone Duo it uses the full width, and the map fills the screen in landscape. It follows Telegram's theme and safe areas, so nothing ends up under the camera or the system icons.
 
