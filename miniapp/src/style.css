@@ -218,7 +218,9 @@ button {
 #sheet-close {
   position: absolute;
   top: 12px;
-  right: calc(12px + var(--side));
+  /* --right, not --side: on the folded iPhone Duo the system icons cover the right edge in portrait too,
+     and a tap there never reaches the button. */
+  right: calc(12px + max(var(--side), var(--right)));
   display: grid;
   place-items: center;
   width: 36px;
@@ -233,7 +235,7 @@ button {
 }
 
 #sheet h2 {
-  margin: 0 48px 4px 0;
+  margin: 0 calc(48px + var(--right)) 4px 0;
   font-size: 19px;
 }
 #sheet h3 {
