@@ -299,11 +299,15 @@ async function sendReport(id: number, type: ReportType) {
 const home = $('#home');
 const page = $('#page');
 let screen: 'home' | 'map' | 'page' = 'home';
+// Back from the map returns to the page that opened it (the search), if any.
+let mapFrom: 'home' | 'page' = 'home';
+let refreshPage: (() => void) | void;
 function updateBack() {
   if (screen === 'home' && !sheet.classList.contains('open')) tg.BackButton.hide();
   else tg.BackButton.show();
 }
 function go(to: typeof screen) {
+  if (to === 'map') mapFrom = screen === 'page' ? 'page' : 'home';
   screen = to;
   home.classList.toggle('away', to !== 'home');
   page.classList.toggle('away', to !== 'page');
@@ -313,8 +317,14 @@ function go(to: typeof screen) {
 tg.BackButton.onClick(() => {
   if (popSheet) popSheet();
   else if (sheet.classList.contains('open')) closeSheet();
-  else go('home');
+  else if (screen === 'map' && mapFrom === 'page') {
+    go('page');
+    refreshPage?.();
+  } else go('home');
 });
+
+/** Pin on the town searched for. */
+let town: L.Marker | undefined;
 
 const app: App = {
   points: () => points,
@@ -328,6 +338,7 @@ const app: App = {
   here: () => here,
   locate: findMe,
   openMap: (id) => {
+    if (screen === 'home') town?.remove();
     go('map');
     const p = id === undefined ? undefined : points.find((x) => x.id === id);
     if (p) {
@@ -335,14 +346,19 @@ const app: App = {
       openStation(p.id);
     } else if (here) map.setView(here, Math.max(map.getZoom(), 13));
   },
-  openMapAt: (points) => {
+  openMapAt: (name, centre, points) => {
     go('map');
+    const pin = el('div', 'town-pin');
+    pin.innerHTML = '<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1a11 11 0 0 0-11 11c0 8 11 19 11 19s11-11 11-19A11 11 0 0 0 12 1Z"/><circle cx="12" cy="12" r="4"/></svg>';
+    pin.append(el('span', '', name));
+    town?.remove();
+    town = L.marker(centre, { icon: L.divIcon({ className: '', html: pin, iconSize: [0, 0] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
     // Clear of the chips above and of the buttons and system icons on the right.
-    map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [40, 130], paddingBottomRight: [90, 50], maxZoom: 14, animate: false });
+    map.fitBounds(L.latLngBounds([centre, ...points]), { paddingTopLeft: [40, 130], paddingBottomRight: [90, 50], maxZoom: 14, animate: false });
   },
   openPage: (build) => {
     page.replaceChildren();
-    build(page);
+    refreshPage = build(page);
     page.scrollTop = 0;
     go('page');
   },

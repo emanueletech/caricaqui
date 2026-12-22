@@ -34,9 +34,10 @@ export interface App {
   here: () => [number, number] | null;
   locate: () => Promise<[number, number] | null>;
   openMap: (stationId?: number) => void;
-  /** The map framing these points, without a station open. */
-  openMapAt: (points: [number, number][]) => void;
-  openPage: (build: (page: HTMLElement) => void) => void;
+  /** The map with a pin on a town, framing the town and these points. */
+  openMapAt: (name: string, centre: [number, number], points: [number, number][]) => void;
+  /** `build` may return a function that redraws the page when coming back to it from the map. */
+  openPage: (build: (page: HTMLElement) => (() => void) | void) => void;
 }
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
@@ -257,7 +258,7 @@ const loadPlaces = () =>
 
 const NEAR_KM = 10;
 
-function searchPage(page: HTMLElement, app: App): void {
+function searchPage(page: HTMLElement, app: App): () => void {
   const box = el('label', 'group search');
   const ico = el('span', 'search-ico');
   ico.innerHTML = icon('search');
@@ -273,7 +274,9 @@ function searchPage(page: HTMLElement, app: App): void {
       .map((p) => ({ p, d: haversineM(lat, lon, p.lat, p.lon) }))
       .sort((a, b) => a.d - b.d);
 
+  let shown: Place | null = null;
   const show = (place: Place) => {
+    shown = place;
     input.value = place[0];
     input.blur(); // closes the keyboard
     const [name, prov, lat, lon] = place;
@@ -285,10 +288,10 @@ function searchPage(page: HTMLElement, app: App): void {
       : `Nessuna entro ${NEAR_KM} km: ecco le più vicine`;
     // In small towns the stations can be kilometres away: the map has to frame them, not just the centre.
     const framed = near.length ? near.slice(0, 10) : list.slice(0, 3);
-    const frame: [number, number][] = [[lat, lon], ...framed.map(({ p }): [number, number] => [p.lat, p.lon])];
+    const frame = framed.map(({ p }): [number, number] => [p.lat, p.lon]);
     results.replaceChildren(
       el('h3', 'caption', prov ? `${name} (${prov})` : name),
-      group(row({ icon: 'map', tint: TINT.blue, title: 'Vedi sulla mappa', sub, onClick: () => app.openMapAt(frame) })),
+      group(row({ icon: 'map', tint: TINT.blue, title: 'Vedi sulla mappa', sub, onClick: () => app.openMapAt(name, [lat, lon], frame) })),
       el('h3', 'caption', 'Le più vicine al centro'),
       group(...list.slice(0, 10).map(({ p, d }) => stationRow(app, p, d))),
     );
@@ -296,6 +299,7 @@ function searchPage(page: HTMLElement, app: App): void {
 
   let seq = 0;
   const update = async () => {
+    shown = null;
     const q = input.value;
     const n = ++seq;
     let index: PlaceIndex[];
@@ -340,6 +344,8 @@ function searchPage(page: HTMLElement, app: App): void {
   });
   loadPlaces().catch(() => {});
   setTimeout(() => input.focus(), 350); // after the page slides in
+  // Filters and reports may have changed on the map.
+  return () => (shown ? show(shown) : void update());
 }
 
 // --- Filters ----------------------------------------------------------------------------------------

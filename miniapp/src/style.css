@@ -437,6 +437,39 @@ button {
   }
 }
 
+/* The town searched for: violet, a colour no station status uses. The tip of the pin is the centre. */
+.town-pin {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 3px;
+  transform: translateX(-50%);
+}
+.town-pin svg {
+  width: 30px;
+  height: 40px;
+  fill: #7c3aed;
+  stroke: #fff;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
+}
+.town-pin circle {
+  fill: #fff;
+  stroke: none;
+}
+.town-pin span {
+  padding: 3px 9px;
+  border-radius: 10px;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .search {
   display: flex;
   align-items: center;
