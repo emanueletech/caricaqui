@@ -11,6 +11,7 @@
 - The nearest stations as soon as you open it, with their status
 - Distance, maximum power, plug types, operator and last reported status
 - A map of the whole of Italy in the Mini App, with stations coloured by status
+- Search by town: how many stations there are and which are closest to the centre, before a trip
 - Navigate with Apple Maps, Google Maps or Waze in one tap
 - Report whether a station works, works only in part (some plugs broken), is broken, was never activated or is blocked by a car that isn't charging
 - Filters for power (AC, DC, HPC), plug (Type 2, CCS, CHAdeMO) and working stations only
@@ -21,6 +22,7 @@
 - Le colonnine più vicine appena la apri, con il loro stato
 - Distanza, potenza massima, prese, gestore e ultimo stato segnalato
 - Mappa di tutta Italia nella Mini App, con le colonnine colorate in base allo stato
+- Ricerca per comune: quante colonnine ci sono e quali sono le più vicine al centro, prima di partire
 - Navigazione con Apple Maps, Google Maps o Waze in un tocco
 - Segnala se una colonnina funziona, funziona solo in parte (qualche presa guasta), è guasta, non è mai stata attivata o è occupata da chi non ricarica
 - Filtri per potenza (AC, DC, HPC), presa (Type 2, CCS, CHAdeMO) e solo colonnine funzionanti
@@ -53,6 +55,7 @@ Carica Qui adapts to wide screens too: on the unfolded inner display of foldable
 | Start | Apri [@CaricaQuiBot](https://t.me/CaricaQuiBot) e tocca **Apri** | Open [@CaricaQuiBot](https://t.me/CaricaQuiBot) and tap **Apri** |
 | Nearby | In alto trovi le 5 colonnine più vicine (la posizione serve solo per la ricerca) | The 5 nearest stations are at the top (the location is used for the search only) |
 | Map | Tocca **Mappa**, poi un punto per dettagli, navigazione e segnalazione | Tap **Mappa**, then a point for details, directions and reports |
+| Search | **Cerca un comune**: scrivi il nome e vedi le colonnine della zona | **Cerca un comune**: type a town and see its stations |
 | Report | Nella scheda della colonnina tocca **Segnala lo stato** e scegli | In the station card tap **Segnala lo stato** and pick one |
 | Filters | **Filtri**: potenza, prese e solo funzionanti, per mappa e vicine | **Filtri**: power, plugs and working only, for the map and nearby |
 | Feedback | **Segnala un problema o un'idea** apre i moduli delle [issue su GitHub](https://github.com/emanueletech/caricaqui/issues/new/choose) | **Segnala un problema o un'idea** opens the [GitHub issue forms](https://github.com/emanueletech/caricaqui/issues/new/choose) |
@@ -188,7 +191,7 @@ re-enable it from the Actions tab if that happens.
 ## Dati / Data
 
 - [Open Charge Map](https://openchargemap.org): license set by each data provider (user-contributed data: CC BY 4.0); the provider attribution must be visible to end users.
-- © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL (stations and basemap).
+- © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL (stations, basemap and the list of municipalities in `miniapp/public/places.json`, built by `scripts/build-places.mjs`).
 - Basemap: [Protomaps](https://protomaps.com), built from OpenStreetMap data.
 
 The data is not covered by this project's license. / I dati non sono coperti dalla licenza del progetto.

@@ -437,6 +437,36 @@ button {
   }
 }
 
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  min-height: 50px;
+}
+.search-ico {
+  display: grid;
+  color: var(--hint);
+}
+.search-ico .i {
+  width: 20px;
+  height: 20px;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 17px;
+}
+.search input::placeholder {
+  color: var(--hint);
+}
+
 .caption {
   margin: 20px 16px 7px;
   font-size: 13px;

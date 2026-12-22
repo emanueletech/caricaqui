@@ -1,6 +1,7 @@
 // Home and pages of the Mini App, in the style of Telegram's own apps: a hero with the animated
 // mascot, then grouped cards. The map itself lives in main.ts.
 import { haversineM } from '../../shared/geo.ts';
+import { fold, indexPlaces, type Place, type PlaceIndex, searchPlaces } from '../../shared/places.ts';
 import type { Connector, ConnectorFilter, Filters, LastReport, PowerClass } from '../../shared/stations.ts';
 import { matchesFilters } from '../../shared/stations.ts';
 import { TIP_AMOUNTS, TIP_NAMES } from '../../bot/src/supporters.ts';
@@ -33,6 +34,8 @@ export interface App {
   here: () => [number, number] | null;
   locate: () => Promise<[number, number] | null>;
   openMap: (stationId?: number) => void;
+  /** The map centred on a place, without a station open. */
+  openMapAt: (lat: number, lon: number) => void;
   openPage: (build: (page: HTMLElement) => void) => void;
 }
 
@@ -164,13 +167,37 @@ const stationOf = (id: number) => {
   return details.get(id)!;
 };
 
+/** A station in a list (home, search): name loaded on demand, distance, power, plugs and last status. */
+function stationRow(app: App, p: Point, d: number): HTMLElement {
+  const last = app.status().get(p.id) ?? null;
+  const r = row({
+    icon: 'bolt',
+    tint: STATUS_COLOR[last?.type ?? 'unknown'],
+    title: 'Colonnina di ricarica',
+    sub: [formatDistance(d), powerText(p.powerKw), formatPlugTypes(p.connectors)].filter(Boolean).join(' · '),
+    value: last ? plain(STATUS[last.type]) : undefined,
+    valueColor: last ? STATUS_COLOR[last.type] : undefined,
+    onClick: () => app.openMap(p.id),
+  });
+  const title = r.querySelector('.title')!;
+  title.classList.add('loading');
+  stationOf(p.id).then((s) => {
+    title.classList.remove('loading');
+    if (s) title.innerHTML = cardTitle(s).title; // escaped
+  });
+  return r;
+}
+
+const visiblePoints = (app: App) => app.points().filter((p) => matchesFilters(p.connectors, app.status().get(p.id) ?? null, app.filters()));
+
 export function renderHome(app: App): void {
   const body = document.querySelector<HTMLElement>('#home-body')!;
-  const visible = app.points().filter((p) => matchesFilters(p.connectors, app.status().get(p.id) ?? null, app.filters()));
+  const visible = visiblePoints(app);
   const n = activeFilters(app.filters());
 
   const main = group(
     row({ icon: 'map', tint: TINT.blue, title: 'Mappa', sub: "Tutte le colonnine d'Italia", value: visible.length.toLocaleString('it-IT'), onClick: () => app.openMap() }),
+    row({ icon: 'search', tint: TINT.teal, title: 'Cerca un comune', sub: 'Le colonnine di un\'altra città, prima di partire', onClick: () => app.openPage((p) => searchPage(p, app)) }),
     row({ icon: 'sliders', tint: TINT.gray, title: 'Filtri', sub: 'Potenza, prese e stato', value: n ? `${n} attivi` : 'Nessuno', onClick: () => app.openPage((p) => filtersPage(p, app)) }),
   );
 
@@ -191,25 +218,7 @@ export function renderHome(app: App): void {
       .sort((a, b) => a.d - b.d)
       .slice(0, 5);
     if (!nearest.length) near.append(row({ icon: 'search', tint: TINT.gray, title: 'Nessuna colonnina con questi filtri' }));
-    for (const { p, d } of nearest) {
-      const last = app.status().get(p.id) ?? null;
-      const r = row({
-        icon: 'bolt',
-        tint: STATUS_COLOR[last?.type ?? 'unknown'],
-        title: 'Colonnina di ricarica',
-        sub: [formatDistance(d), powerText(p.powerKw), formatPlugTypes(p.connectors)].filter(Boolean).join(' · '),
-        value: last ? plain(STATUS[last.type]) : undefined,
-        valueColor: last ? STATUS_COLOR[last.type] : undefined,
-        onClick: () => app.openMap(p.id),
-      });
-      const title = r.querySelector('.title')!;
-      title.classList.add('loading');
-      stationOf(p.id).then((s) => {
-        title.classList.remove('loading');
-        if (s) title.innerHTML = cardTitle(s).title; // escaped
-      });
-      near.append(r);
-    }
+    for (const { p, d } of nearest) near.append(stationRow(app, p, d));
   }
 
   const tiles = el('div', 'tiles');
@@ -231,6 +240,103 @@ export function renderHome(app: App): void {
 
 export function homeHero(): HTMLElement {
   return hero('Carica Qui', "Le colonnine di ricarica d'Italia, con lo stato segnalato da chi le usa.");
+}
+
+// --- Search -----------------------------------------------------------------------------------------
+
+// The list of municipalities (~100 KB) is loaded the first time the search opens.
+let places: Promise<PlaceIndex[]> | undefined;
+const loadPlaces = () =>
+  (places ??= fetch('/places.json')
+    .then((r) => (r.ok ? (r.json() as Promise<Place[]>) : Promise.reject(new Error(String(r.status)))))
+    .then(indexPlaces)
+    .catch((e) => {
+      places = undefined; // try again next time
+      throw e;
+    }));
+
+const NEAR_KM = 10;
+
+function searchPage(page: HTMLElement, app: App): void {
+  const box = el('label', 'group search');
+  const ico = el('span', 'search-ico');
+  ico.innerHTML = icon('search');
+  const input = el('input');
+  Object.assign(input, { type: 'search', placeholder: 'Comune, per esempio Firenze', autocomplete: 'off', enterKeyHint: 'search' });
+  box.append(ico, input);
+  const results = el('div', 'search-results');
+  page.append(hero('Cerca un comune', 'Scopri quante colonnine ci sono e quali sono, prima di partire.', true), box, results, footer());
+
+  // Nearest stations to a point, among those that pass the filters.
+  const around = (lat: number, lon: number) =>
+    visiblePoints(app)
+      .map((p) => ({ p, d: haversineM(lat, lon, p.lat, p.lon) }))
+      .sort((a, b) => a.d - b.d);
+
+  const show = (place: Place) => {
+    input.value = place[0];
+    input.blur(); // closes the keyboard
+    const [name, prov, lat, lon] = place;
+    const list = around(lat, lon);
+    const near = list.filter((x) => x.d <= NEAR_KM * 1000);
+    const fast = near.filter((x) => (x.p.powerKw ?? 0) > 22).length;
+    const sub = near.length
+      ? `${near.length} entro ${NEAR_KM} km, ${fast ? `${fast} veloci (oltre 22 kW)` : 'nessuna veloce'}`
+      : `Nessuna entro ${NEAR_KM} km: ecco le più vicine`;
+    results.replaceChildren(
+      el('h3', 'caption', prov ? `${name} (${prov})` : name),
+      group(row({ icon: 'map', tint: TINT.blue, title: 'Vedi sulla mappa', sub, onClick: () => app.openMapAt(lat, lon) })),
+      el('h3', 'caption', 'Le più vicine al centro'),
+      group(...list.slice(0, 10).map(({ p, d }) => stationRow(app, p, d))),
+    );
+  };
+
+  let seq = 0;
+  const update = async () => {
+    const q = input.value;
+    const n = ++seq;
+    let index: PlaceIndex[];
+    try {
+      index = await loadPlaces();
+    } catch {
+      results.replaceChildren(el('p', 'note', 'Non riesco a caricare l\'elenco dei comuni. Riprova tra poco.'));
+      return;
+    }
+    if (n !== seq) return; // a newer keystroke is on its way
+    const found = searchPlaces(index, q);
+    if (!found.length) {
+      results.replaceChildren(...(q.trim().length >= 2 ? [el('p', 'note', 'Nessun comune con questo nome.')] : []));
+      return;
+    }
+    const points = visiblePoints(app);
+    results.replaceChildren(
+      group(
+        ...found.map((place) => {
+          const [name, prov, lat, lon, local] = place;
+          // "Kurtinig an der Weinstraße - Cortina sulla Strada del Vino": only the part that is not the Italian name.
+          const other = local?.split(/\s+-\s+|\s*\/\s*/).filter((x) => fold(x) !== fold(name)).join(' / ');
+          const count = points.filter((p) => haversineM(lat, lon, p.lat, p.lon) <= NEAR_KM * 1000).length;
+          return row({
+            icon: 'pin',
+            tint: TINT.green,
+            title: prov ? `${name} (${prov})` : name,
+            sub: [other, count ? `${count} colonnine entro ${NEAR_KM} km` : `Nessuna colonnina entro ${NEAR_KM} km`].filter(Boolean).join(' · '),
+            onClick: () => show(place),
+          });
+        }),
+      ),
+    );
+  };
+  input.addEventListener('input', update);
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    loadPlaces().then((index) => {
+      const first = searchPlaces(index, input.value, 1)[0];
+      if (first) show(first);
+    }).catch(() => {});
+  });
+  loadPlaces().catch(() => {});
+  setTimeout(() => input.focus(), 350); // after the page slides in
 }
 
 // --- Filters ----------------------------------------------------------------------------------------
@@ -326,6 +432,7 @@ function helpPage(page: HTMLElement): void {
       item('map', TINT.blue, 'Mappa', 'Tocca un punto per vedere i dettagli, navigare o segnalare.'),
       item('navigate', TINT.teal, 'Naviga', 'Apri il percorso in Apple Maps, Google Maps o Waze. Con una Tesla: da Google Maps tocca Condividi e scegli l\'app Tesla.'),
       item('alert', TINT.orange, 'Segnala', 'Funziona, funziona in parte, guasta, mai attivata o occupata da chi non ricarica. Anonimo, una volta ogni 6 ore per colonnina.'),
+      item('search', TINT.teal, 'Cerca un comune', 'Scrivi il nome di un comune per vedere quante colonnine ci sono e quali sono le più vicine al centro: utile prima di un viaggio.'),
       item('sliders', TINT.gray, 'Filtri', 'Potenza, tipo di presa e solo colonnine funzionanti.'),
     ),
     el('h3', 'caption', 'Il colore indica l\'ultimo stato'),

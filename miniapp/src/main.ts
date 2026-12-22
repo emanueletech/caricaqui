@@ -335,6 +335,10 @@ const app: App = {
       openStation(p.id);
     } else if (here) map.setView(here, Math.max(map.getZoom(), 13));
   },
+  openMapAt: (lat, lon) => {
+    go('map');
+    map.setView([lat, lon], 13);
+  },
   openPage: (build) => {
     page.replaceChildren();
     build(page);
