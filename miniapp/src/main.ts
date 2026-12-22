@@ -335,9 +335,10 @@ const app: App = {
       openStation(p.id);
     } else if (here) map.setView(here, Math.max(map.getZoom(), 13));
   },
-  openMapAt: (lat, lon) => {
+  openMapAt: (points) => {
     go('map');
-    map.setView([lat, lon], 13);
+    // Clear of the chips above and of the buttons and system icons on the right.
+    map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [40, 130], paddingBottomRight: [90, 50], maxZoom: 14, animate: false });
   },
   openPage: (build) => {
     page.replaceChildren();

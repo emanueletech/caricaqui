@@ -34,8 +34,8 @@ export interface App {
   here: () => [number, number] | null;
   locate: () => Promise<[number, number] | null>;
   openMap: (stationId?: number) => void;
-  /** The map centred on a place, without a station open. */
-  openMapAt: (lat: number, lon: number) => void;
+  /** The map framing these points, without a station open. */
+  openMapAt: (points: [number, number][]) => void;
   openPage: (build: (page: HTMLElement) => void) => void;
 }
 
@@ -281,11 +281,14 @@ function searchPage(page: HTMLElement, app: App): void {
     const near = list.filter((x) => x.d <= NEAR_KM * 1000);
     const fast = near.filter((x) => (x.p.powerKw ?? 0) > 22).length;
     const sub = near.length
-      ? `${near.length} entro ${NEAR_KM} km, ${fast ? `${fast} veloci (oltre 22 kW)` : 'nessuna veloce'}`
+      ? `${near.length} entro ${NEAR_KM} km, ${fast ? `${fast} ${fast === 1 ? 'veloce' : 'veloci'} (oltre 22 kW)` : 'nessuna veloce'}`
       : `Nessuna entro ${NEAR_KM} km: ecco le più vicine`;
+    // In small towns the stations can be kilometres away: the map has to frame them, not just the centre.
+    const framed = near.length ? near.slice(0, 10) : list.slice(0, 3);
+    const frame: [number, number][] = [[lat, lon], ...framed.map(({ p }): [number, number] => [p.lat, p.lon])];
     results.replaceChildren(
       el('h3', 'caption', prov ? `${name} (${prov})` : name),
-      group(row({ icon: 'map', tint: TINT.blue, title: 'Vedi sulla mappa', sub, onClick: () => app.openMapAt(lat, lon) })),
+      group(row({ icon: 'map', tint: TINT.blue, title: 'Vedi sulla mappa', sub, onClick: () => app.openMapAt(frame) })),
       el('h3', 'caption', 'Le più vicine al centro'),
       group(...list.slice(0, 10).map(({ p, d }) => stationRow(app, p, d))),
     );
