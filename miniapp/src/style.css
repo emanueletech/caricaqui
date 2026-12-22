@@ -58,6 +58,12 @@ button {
   inset: 0 0 calc(var(--footer) + var(--bottom)) 0;
   background: var(--surface);
 }
+/* Under the home or a page: not painted, so the phone does not hold its layers and paints them afresh
+   when the map opens (on iOS it was seen opening black). It keeps its size and goes on loading. */
+#map.covered {
+  visibility: hidden;
+  transition: visibility 0s 0.32s; /* after the page has slid over it */
+}
 
 #top {
   position: fixed;

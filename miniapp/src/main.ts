@@ -139,6 +139,7 @@ async function findMe(): Promise<[number, number] | null> {
   return pos;
 }
 async function centerOnMe(quiet: boolean) {
+  frameTown = null;
   const btn = $<HTMLButtonElement>('#locate');
   btn.disabled = true;
   const pos = await findMe();
@@ -311,6 +312,7 @@ function go(to: typeof screen) {
   screen = to;
   home.classList.toggle('away', to !== 'home');
   page.classList.toggle('away', to !== 'page');
+  $('#map').classList.toggle('covered', to !== 'map');
   if (to === 'map') map.invalidateSize();
   updateBack();
 }
@@ -325,6 +327,11 @@ tg.BackButton.onClick(() => {
 
 /** Pin on the town searched for. */
 let town: L.Marker | undefined;
+/** Frames the town and its stations; dropped once the user moves the map or opens something else. */
+let frameTown: (() => void) | null = null;
+// The keyboard may still be closing when the map opens: frame again once the map has its full height.
+map.on('resize', () => frameTown?.());
+$('#map').addEventListener('pointerdown', () => (frameTown = null));
 
 const app: App = {
   points: () => points,
@@ -339,6 +346,7 @@ const app: App = {
   locate: findMe,
   openMap: (id) => {
     if (screen === 'home') town?.remove();
+    frameTown = null;
     go('map');
     const p = id === undefined ? undefined : points.find((x) => x.id === id);
     if (p) {
@@ -354,7 +362,9 @@ const app: App = {
     town?.remove();
     town = L.marker(centre, { icon: L.divIcon({ className: '', html: pin, iconSize: [0, 0] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
     // Clear of the chips above and of the buttons and system icons on the right.
-    map.fitBounds(L.latLngBounds([centre, ...points]), { paddingTopLeft: [40, 130], paddingBottomRight: [90, 50], maxZoom: 14, animate: false });
+    frameTown = () =>
+      map.fitBounds(L.latLngBounds([centre, ...points]), { paddingTopLeft: [40, 130], paddingBottomRight: [90, 50], maxZoom: 14, animate: false });
+    frameTown();
   },
   openPage: (build) => {
     page.replaceChildren();
